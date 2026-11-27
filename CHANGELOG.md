@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Tall tiles are no longer walls: walking into one with the arrows, WASD or the joystick stops at its face for a moment, then climbs it, so you can walk back onto the table from the ground and across a height lens landscape. A tap on a tall tile right beside you climbs onto it too. A long climb now always lands on the tile it was aimed at instead of sailing past it.
+
 ## 0.3.1 — 2026-11-27
 
 A sturdier, lighter baseline.

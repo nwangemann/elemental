@@ -9,13 +9,20 @@ import {
 } from 'three';
 import { restTop, tileTop, type Activation } from '../core/activation.ts';
 import { BOUNDARY, GROUND, outerBounds, surfaceAt } from '../core/boundary.ts';
-import { blockCliffs, type SurfaceHeight } from '../core/climb.ts';
+import {
+  AIRBORNE,
+  blockCliffs,
+  createClimbPush,
+  holdOnHop,
+  stepClimbPush,
+  type SurfaceHeight,
+} from '../core/climb.ts';
 import { CONFIG } from '../core/config.ts';
 import { speedOf, stepController, type ControllerState } from '../core/controller.ts';
 import type { FormClock } from '../core/forming.ts';
 import { createPose, poseOf, stepArms, stepGait, type GaitState } from '../core/gait.ts';
 import { createIntent, moveIntent, type InputState } from '../core/input.ts';
-import { airLift, isAirborne, stepLedge, type LedgeState } from '../core/ledge.ts';
+import { airLift, isAirborne, LEDGE_HOP, stepLedge, type LedgeState } from '../core/ledge.ts';
 import { clearWalkTarget, steer, type Stick, type WalkTarget } from '../core/steering.ts';
 import { CHARACTER_COLOR, EYE_COLOR } from '../core/palette.ts';
 
@@ -39,7 +46,9 @@ export const CHARACTER_FRAME_PRIORITY = -1;
  * the air. `ledge` is parent-owned too, because
  * `TileActivator` reads it to wake a tile only once the character is on top. Over a height lens
  * landscape, `core/climb.ts` stops it at any step up taller than `climbLimit`; a tap's walk
- * target is dropped there, while a keyboard step or a return (`target.climb`) hops on up.
+ * target is dropped there (unless the cliff is the tapped tile itself, which it climbs onto),
+ * while a keyboard step or a return (`target.climb`) hops on up. Walking held into a cliff stops
+ * at its face for `climbPush` seconds, then hops on up too (`stepClimbPush`).
  * The arms go up and out for each hop or fall, and hold a formed compound up over the head
  * while Combine shows one (`stepArms`).
  */
@@ -75,6 +84,7 @@ export function Character({
 
   const pose = useMemo(() => createPose(), []);
   const intent = useMemo(() => createIntent(), []);
+  const push = useMemo(() => createClimbPush(), []);
   const bounds = useMemo(() => outerBounds(BOUNDARY.margin, c.radius), [c.radius]);
   const skin = useMemo(
     () => new MeshStandardMaterial({ color: CHARACTER_COLOR, roughness: 0.6 }),
@@ -115,13 +125,15 @@ export function Character({
     const p = CONFIG.character;
     moveIntent(input, intent);
     steer(intent, stick, target, controller.x, controller.z, p);
-    const climbing = target.active && target.climb;
+    // Walking (keys or joystick) drives the body when no walk target is left after steering.
+    const walking = !target.active && (intent.x !== 0 || intent.z !== 0);
+    const climbing = (target.active && target.climb) || (walking && push.climbing);
     const fromX = controller.x;
     const fromZ = controller.z;
     stepController(controller, intent, dt, p, bounds);
     // Against a cliff the reference is where the feet are, or the top they are hopping onto.
     const reference = Math.max(ledge.y, heightOf(ledge.on));
-    if (
+    const blocked =
       !climbing &&
       blockCliffs(
         controller,
@@ -131,10 +143,13 @@ export function Character({
         p.climbLimit,
         p.radius - BOUNDARY.support,
         heightOf,
-      ) &&
-      target.active
-    ) {
-      clearWalkTarget(target);
+        // A tap still climbs onto the tile it picked, so a tall tile can be tapped back onto.
+        target.active ? target.tile : GROUND,
+      );
+    if (blocked && target.active) clearWalkTarget(target);
+    // A hop lands on the tile it was aimed at, however long a tall climb keeps it in the air.
+    if (ledge.mode === LEDGE_HOP && ledge.on !== GROUND) {
+      holdOnHop(controller, fromX, fromZ, ledge.on);
     }
     const support = surfaceAt(controller.x, controller.z);
     const floor = heightOf(support);
@@ -145,6 +160,8 @@ export function Character({
         : floor - ledge.y;
     stepLedge(ledge, support, floor, dt, p, rise);
     const airborne = isAirborne(ledge);
+    // Held against a cliff for a moment, walking climbs it next frame.
+    stepClimbPush(push, walking, blocked, airborne ? AIRBORNE : ledge.on, dt, p.climbPush);
     if (!airborne) stepGait(gait, speedOf(controller), dt, p);
     stepArms(gait, clock.id !== null, airLift(ledge, p), dt, p);
     poseOf(gait, p, pose);

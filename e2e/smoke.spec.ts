@@ -318,7 +318,7 @@ test('with reduced motion the timeline plays a decade at a time', async ({ page 
   );
 });
 
-test('walking a density landscape climbs small steps and stops at a cliff', async ({ page }) => {
+test('walking a density landscape climbs small steps and pushes up a cliff', async ({ page }) => {
   const status = page.locator('[data-tile]');
 
   // Potassium to iron rises a little at each tile: the walk climbs on through.
@@ -335,19 +335,46 @@ test('walking a density landscape climbs small steps and stops at a cliff', asyn
   await reachedIron;
   await page.keyboard.up('ArrowRight');
 
-  // Krypton is a gas, bromine a liquid far denser: walking left from krypton meets a cliff.
+  // Krypton is a gas, bromine a liquid far denser: walking left from krypton meets a cliff,
+  // stops at its face a moment, then climbs it while the key is held.
   await page.goto('/#/Kr?lens=density');
   await expect(status).toHaveAttribute('data-tile', '36', { timeout: slow(15_000) });
   await page.waitForTimeout(1_000);
+  const reachedBromine = page.waitForFunction(
+    () => document.querySelector('[data-tile]')?.getAttribute('data-tile') === '35',
+    null,
+    { polling: 'raf', timeout: slow(5_000) },
+  );
   await page.keyboard.down('ArrowLeft');
-  await page.waitForTimeout(1_500);
+  await reachedBromine;
   await page.keyboard.up('ArrowLeft');
-  await expect(status).toHaveAttribute('data-tile', '36');
-  await expect(status).toHaveAttribute('data-off', 'false');
 
-  // A keyboard tile step is a "go to that element": it climbs the cliff.
+  // A keyboard tile step is a "go to that element": it climbs any cliff.
+  await page.goto('/#/Kr?lens=density');
+  await expect(status).toHaveAttribute('data-tile', '36', { timeout: slow(15_000) });
   await page.keyboard.press('j');
   await expect(status).toHaveAttribute('data-tile', '35', { timeout: slow(10_000) });
+});
+
+test('walking back from the ground climbs a tall edge tile', async ({ page }) => {
+  const status = page.locator('[data-tile]');
+  // Uranium is dense and sits on the bottom edge: from the ground it is far over the climb limit.
+  await page.goto('/#/U?lens=density');
+  await expect(status).toHaveAttribute('data-tile', '92', { timeout: slow(15_000) });
+  await page.waitForTimeout(1_000);
+  await page.keyboard.down('ArrowDown');
+  await expect(status).toHaveAttribute('data-off', 'true', { timeout: slow(5_000) });
+  await page.waitForTimeout(300);
+  await page.keyboard.up('ArrowDown');
+
+  const reachedUranium = page.waitForFunction(
+    () => document.querySelector('[data-tile]')?.getAttribute('data-tile') === '92',
+    null,
+    { polling: 'raf', timeout: slow(5_000) },
+  );
+  await page.keyboard.down('ArrowUp');
+  await reachedUranium;
+  await page.keyboard.up('ArrowUp');
 });
 
 test('the atom tab draws chromium and notes its filling-rule exception', async ({ page }) => {

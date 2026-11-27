@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { GROUND } from './boundary.ts';
 import { CONFIG_DEFAULTS } from './config.ts';
 import { createController, speedOf, stepController, tableBounds } from './controller.ts';
 import { createIntent } from './input.ts';
@@ -27,7 +28,7 @@ describe('setWalkTarget', () => {
   it('snaps a point on a tile to its centre and reports the element', () => {
     const t = createWalkTarget();
     expect(setWalkTarget(t, FE.x + 0.3, FE.z - 0.2)).toBe(26);
-    expect(t).toEqual({ active: true, x: FE.x, z: FE.z, climb: false });
+    expect(t).toEqual({ active: true, x: FE.x, z: FE.z, climb: false, tile: 26 });
     setWalkTarget(t, FE.x, FE.z, true);
     expect(t.climb).toBe(true);
   });
@@ -36,7 +37,7 @@ describe('setWalkTarget', () => {
     const t = createWalkTarget();
     const x = H.x + LAYOUT.tileSize / 2 + LAYOUT.gap / 2;
     expect(setWalkTarget(t, x, H.z)).toBeNull();
-    expect(t).toEqual({ active: true, x, z: H.z, climb: false });
+    expect(t).toEqual({ active: true, x, z: H.z, climb: false, tile: GROUND });
   });
 });
 

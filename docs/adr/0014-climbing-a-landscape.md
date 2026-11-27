@@ -15,9 +15,10 @@ The height lens ([ADR 11](0011-lenses.md)) raises every tile by a property, up t
 - **Amendment (2026-11-27): small steps up micro-hop.** A step up within `stepGlide` whose lens step is taller than `microStep` (0.03) now gets a quick, low hop (0.05 over 0.18 s) instead of a glide, so a landscape is stepped onto tile by tile. The lens step is measured without the wake rise of the tile being left, which would otherwise turn every small step up from an awake tile into a step down. Flat-table walking, where only the wake rise differs, still glides.
 - **Cliffs stop the body at the face.** Blocking is per axis, so the figure slides along a cliff instead of sticking to it, and probes the body radius less the tiles' support overhang ahead of the centre, so it stops about where it touches the face. The reference height is where the feet are, or the top they are hopping onto.
 - **A tap stops at a cliff; a keyboard step or a return climbs it.** A tap's walk target is dropped when the walk hits a cliff, so the figure does not push against it. I/J/K/L, `[`/`]` and R (or "Back to the table") are "go to that element" commands, and keyboard players have no other way across; their walk targets carry `climb` and hop up any step. A fly-to still puts the figure on any tile.
+- **Amendment (2026-11-27): walking pushes up a cliff, and a tap climbs onto its own tile.** Under a strong lens most edge tiles stand far over `climbLimit` from the ground (51 under density), so walking with the arrows, WASD or the joystick could not get back onto most of the table, and could not cross a gas run at all. Walking held into a cliff now stops at its face for `climbPush` (0.3 s) and then climbs it (`stepClimbPush`), with the usual hop scaled to the step. The pause keeps the landscape's shape readable; a cliff is a moment's effort, not a wall. The climb ends on landing, so each further cliff takes a push of its own. A hop now always lands on the tile it was aimed at (`holdOnHop`): a tall climb hops for most of a second, long enough at walking speed to cross the whole tile and fall off its far side. A tap's walk still stops at cliffs on the way, but never at the tile it picked, so a tall tile can be tapped onto from beside it.
 - **Taps pick what is drawn.** A tap's ray picks the first tile box it meets at its drawn height (top or side), or else the ground.
 - **The camera climbs too.** The focus point follows the figure's feet height on the follow spring, which also smooths hops out of the view.
-- The rules live in `core/climb.ts` (`isCliff`, `blockCliffs`, `pickSurface`) and `core/ledge.ts`; the values in `CONFIG.character`.
+- The rules live in `core/climb.ts` (`isCliff`, `blockCliffs`, `stepClimbPush`, `holdOnHop`, `pickSurface`) and `core/ledge.ts`; the values in `CONFIG.character`.
 
 ### Alternatives
 
@@ -27,5 +28,5 @@ The height lens ([ADR 11](0011-lenses.md)) raises every tile by a property, up t
 
 ## Consequences
 
-- With a strong lens on, walking with WASD or the joystick can leave a region (a run of gases, the gap row under the dense f-block) only by the ground or by tile steps. R always gets back.
+- With a strong lens on, walking with WASD or the joystick could leave a region (a run of gases, the gap row under the dense f-block) only by the ground or by tile steps, and could not climb back from the ground. Since the 2026-11-27 amendment it pushes up any cliff after a short pause; R still gets back without one.
 - Cliffs depend on the drawn heights, so they appear and vanish as the lens eases; the figure is never trapped inside a rising column, because blocking only refuses moves into one.
