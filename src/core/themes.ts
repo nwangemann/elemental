@@ -240,6 +240,20 @@ export const HEROES: Readonly<Partial<Record<string, Theme>>> = {
     [12, 3, 0.7, 0.8, -0.8, 1, 0.04, '#9fd4ff'],
     '#eef2f6',
   ),
+  Hg: family(
+    'transition',
+    'Quicksilver: a liquid mirror with a slow shimmer.',
+    {
+      roughness: 0.02,
+      metalness: 1,
+      glow: 0.35,
+      glowColor: '#ffffff',
+      pulse: 0.8,
+    },
+    // Heavy bright beads that hop and drop straight back.
+    [10, 3, 1.1, 0.9, -3, 1.2, 0.06, '#ffffff'],
+    '#8a949f',
+  ),
 };
 
 /** An element's theme: its hero override if it has one, else its family's. */

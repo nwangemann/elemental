@@ -71,10 +71,14 @@ test('a hero element turns the panel its own colour, its neighbour keeps the fam
   const silver = page.getByRole('complementary', { name: 'Silver' });
   await expect(silver).toBeVisible({ timeout: slow(15_000) });
   await expect(silver).toHaveAttribute('style', /--accent: ?#eef2f6/);
+  await page.goto('/#/Hg');
+  const mercury = page.getByRole('complementary', { name: 'Mercury' });
+  await expect(mercury).toBeVisible({ timeout: slow(15_000) });
+  await expect(mercury).toHaveAttribute('style', /--accent: ?#8a949f/);
   await page.goto('/#/Pd');
   const palladium = page.getByRole('complementary', { name: 'Palladium' });
   await expect(palladium).toBeVisible({ timeout: slow(15_000) });
-  await expect(palladium).not.toHaveAttribute('style', /#(ffc530|e8834a|eef2f6)/);
+  await expect(palladium).not.toHaveAttribute('style', /#(ffc530|e8834a|eef2f6|8a949f)/);
 });
 
 test('the keyboard alone tours tiles and reads a panel', async ({ page }) => {
