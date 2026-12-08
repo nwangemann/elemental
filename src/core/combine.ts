@@ -215,3 +215,20 @@ export function suggestionDim(
   }
   return out;
 }
+
+/**
+ * The table's candidate highlight from `suggestionWeights` (ADR 20), written into `out`: 0 where
+ * picking the element up leads nowhere, `faintest` for the weakest candidate, rising to 1 for
+ * the strongest, so every candidate shows and the ranking still reads.
+ */
+export function suggestionHighlight(
+  weights: Float32Array,
+  faintest: number,
+  out: Float32Array,
+): Float32Array {
+  for (let i = 0; i < weights.length; i++) {
+    const w = weights[i]!;
+    out[i] = w > 0 ? faintest + (1 - faintest) * w : 0;
+  }
+  return out;
+}

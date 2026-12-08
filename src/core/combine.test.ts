@@ -2,12 +2,14 @@ import { describe, expect, it } from 'vitest';
 import {
   atomsIn,
   canAdd,
+  countsOf,
   exactMatches,
   fitsCarry,
   leftover,
   nearest,
   nothingForms,
   suggestionDim,
+  suggestionHighlight,
   suggestionWeights,
   wrongAmounts,
   type Carried,
@@ -202,5 +204,50 @@ describe('suggestionDim', () => {
   it('keeps the strongest suggestion bright, fades weak ones, dims dead ends fully', () => {
     const dim = suggestionDim(new Float32Array([1, 0.5, 0]), 0.6, new Float32Array(3));
     expect([...dim]).toEqual([0, expect.closeTo(0.3), 1]);
+  });
+});
+
+const highlightOf = (carried: Carried) =>
+  suggestionHighlight(
+    suggestionWeights(carried, COMPOUNDS, SYMBOLS, new Float32Array(SYMBOLS.length)),
+    0.25,
+    new Float32Array(SYMBOLS.length),
+  );
+const levelAt = (levels: Float32Array, symbol: string) => levels[SYMBOLS.indexOf(symbol)]!;
+
+describe('suggestionHighlight', () => {
+  it('lifts every candidate to at least the faintest level and leaves dead ends dark', () => {
+    const levels = suggestionHighlight(
+      new Float32Array([1, 0.5, 0.01, 0]),
+      0.25,
+      new Float32Array(4),
+    );
+    expect([...levels]).toEqual([1, 0.625, expect.closeTo(0.2575, 4), 0]);
+  });
+
+  it('with H₂ carried, ranks hydrogen, carbon and oxygen above every other tile', () => {
+    const levels = highlightOf(carry({ H: 2 }));
+    const ranked = SYMBOLS.toSorted((a, b) => levelAt(levels, b) - levelAt(levels, a));
+    expect(ranked.slice(0, 3).toSorted()).toEqual(['C', 'H', 'O']);
+    expect(levelAt(levels, 'H')).toBe(1);
+    expect(levelAt(levels, 'O')).toBeGreaterThan(levelAt(levels, 'S'));
+    expect(levelAt(levels, 'S')).toBeGreaterThanOrEqual(0.25);
+    expect(levelAt(levels, 'Au')).toBe(0);
+  });
+
+  it('lights nothing when the carry is full', () => {
+    expect(Math.max(...highlightOf(carry({ C: 6, H: 12, O: 6 })))).toBe(0);
+  });
+
+  it('with nothing carried, lights every starter by its weight', () => {
+    const levels = highlightOf(new Map());
+    const starters = new Set(
+      COMPOUNDS.filter((c) => c.carryable).flatMap((c) => [...countsOf(c).keys()]),
+    );
+    for (const symbol of SYMBOLS)
+      if (starters.has(symbol)) expect(levelAt(levels, symbol)).toBeGreaterThanOrEqual(0.25);
+      else expect(levelAt(levels, symbol)).toBe(0);
+    expect(levelAt(levels, 'O')).toBe(1);
+    expect(levelAt(levels, 'O')).toBeGreaterThan(levelAt(levels, 'Cu'));
   });
 });
