@@ -51,6 +51,8 @@ void main() {
 }
 `;
 
+// `w` is half a screen pixel of field either side of the edge: crisp when near, soft when far.
+// (Noted here, not in the GLSL: a shader comment ships in the bundle.)
 const FRAGMENT = /* glsl */ `
 uniform sampler2D uAtlas;
 uniform vec3 uColor;
@@ -60,7 +62,6 @@ varying float vDim;
 #include <fog_pars_fragment>
 void main() {
   float field = texture2D(uAtlas, vUv).r;
-  // Half a screen pixel of field either side of the edge: crisp when near, soft when far.
   float w = max(fwidth(field) * 0.5, 1e-4);
   float alpha = smoothstep(0.5 - w, 0.5 + w, field) * (1.0 - vDim * uDimFade);
   if (alpha < 0.01) discard;

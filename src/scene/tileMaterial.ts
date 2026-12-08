@@ -50,6 +50,9 @@ export function createTileMaterial(envMap: Texture | null): MeshStandardMaterial
   material.customProgramCacheKey = () => 'elemental-tiles';
   material.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, uniforms);
+    // GLSL comments would ship in the bundle, so the notes on the shader text are kept here.
+    // `vRipple` is the offset from the tile's centre in the ground plane, and 1 on the top face.
+    // `BAYER` holds 4x4 ordered-dither thresholds, centred in (0, 1).
     shader.vertexShader = shader.vertexShader
       .replace(
         '#include <common>',
@@ -71,7 +74,6 @@ vSurface = ${SURFACE_ATTRIBUTE};
 vGlowColor = ${GLOW_COLOR_ATTRIBUTE};
 vDim = ${DIM_ATTRIBUTE};
 vPhase = ${PHASE_ATTRIBUTE};
-// Offset from the tile's centre in the ground plane, and 1 on the top face.
 #ifdef USE_INSTANCING
 vRipple = vec3((instanceMatrix * vec4(position, 1.0)).xz - instanceMatrix[3].xz, step(0.5, normal.y));
 #else
@@ -94,7 +96,6 @@ varying vec3 vGlowColor;
 varying float vDim;
 varying float vPhase;
 varying vec3 vRipple;
-// 4x4 ordered-dither thresholds, centred in (0, 1).
 const float BAYER[16] = float[16](
   0.5, 8.5, 2.5, 10.5, 12.5, 4.5, 14.5, 6.5, 3.5, 11.5, 1.5, 9.5, 15.5, 7.5, 13.5, 5.5);`,
       )

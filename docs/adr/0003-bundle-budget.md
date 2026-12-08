@@ -69,3 +69,12 @@ The last cheap trim was taken first. `compound-shapes.json` now stores each coor
 That does not cover the phase, so the total ceiling rises to 331 KB and drops back to just above the measured total when the phase is built. The shell ceiling (76 KB) and the 450 KB budget are unchanged. No cheap trim is left on the list; the next one has to be looked for.
 
 Built (2026-12-08): reactions came to 0.9 KB, less than estimated, 0.2 KB of it in the lazy `engine` chunk. The total is 330.0 KB and the shell 73 KB. The ceiling goes back to 330 KB, where it stood before the phase: the trim paid for part of it. That leaves under half a kilobyte, so the next feature trims first or raises the ceiling on purpose.
+
+## Amendment (2026-12-08): one combine scene chunk, no shader comments
+
+Combine's candidate highlight ([ADR 20](0020-combine-mode.md) amendment) is estimated at about 0.7 KB gzipped, and the total stood at 330.0 KB, exactly the ceiling. Two trims in app code were found by splitting the build by source file:
+
+- **One chunk for combine's scene parts.** The carried orbs and the table's suggestions loaded as two lazy chunks, always together. They now load as one (`scene/combineScene.ts`): one request fewer when Combine first opens, and the second chunk's import header and compression start-up are gone. 0.2 KB.
+- **No comments inside shader text.** A comment inside a GLSL string ships as written. The three in the tile and label shaders moved into the TypeScript beside them. 0.1 KB.
+
+The total is 329.7 KB. The ceilings are unchanged: the highlight has to fit in what the trims won back, or say why it cannot.

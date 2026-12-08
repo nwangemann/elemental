@@ -148,8 +148,7 @@ test('walking makes footsteps, and none once sound is off again', async ({ page 
   await page.keyboard.press('m');
   await expect.poll(async () => (await probe(page)).state).toBe('running');
   await walk();
-  const after = (await probe(page)).noises;
-  expect(after).toBeGreaterThan(0);
+  expect((await probe(page)).noises).toBeGreaterThan(0);
   // A chime and some steps were really rendered: not silent, and nowhere near clipping.
   const { peak } = await probe(page);
   expect(peak).toBeGreaterThan(0.01);
@@ -157,6 +156,8 @@ test('walking makes footsteps, and none once sound is off again', async ({ page 
 
   await page.keyboard.press('m');
   await expect.poll(async () => (await probe(page)).state).toBe('suspended');
+  // Counted only now: the figure may still land a last step between the key coming up and M.
+  const after = (await probe(page)).noises;
   await walk();
   expect((await probe(page)).noises).toBe(after);
 });

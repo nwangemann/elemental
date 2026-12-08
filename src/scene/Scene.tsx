@@ -44,9 +44,10 @@ import { createOrbFollow } from '../core/orbs.ts';
 import { useAppStore } from '../state/store.ts';
 
 // Combine mode's carried orbs load with combine's chunk the first time Combine opens (ADR 20).
-const Orbs = lazy(() => import('./Orbs.tsx'));
-// The table's suggestion dim needs the compound set, so it comes with combine's chunk too.
-const Suggestions = lazy(() => import('./Suggestions.tsx'));
+// The table's suggestion dim needs the compound set, so it comes in the same chunk.
+const combineScene = () => import('./combineScene.ts');
+const Orbs = lazy(() => combineScene().then((m) => ({ default: m.Orbs })));
+const Suggestions = lazy(() => combineScene().then((m) => ({ default: m.Suggestions })));
 
 /** The character starts on the deep-linked element (`#/Au`), or on hydrogen. */
 function spawnTile() {

@@ -32,6 +32,20 @@ The table shows 118 elements, but not what they make. Combine mode answers "what
 
 **Ladder, isomers and electrons (decided while building them).** The scale ladder is a short hand-written list in `core/ladder.ts`, not a field in the data script's source: it is a handful of chains, most of whose rungs (starch, bread, DNA) are not compounds in the set, and the card is the only reader. Each rung is drawn as a tiny SVG of one repeated unit placed by a layout (one, chain, fold, fibres, helix, block, jumble), so "more of the same" reads at a glance without an illustration per step and with no image assets. A compound on a chain shows its ladder in place of Leads to, which would repeat it. Isomers link each other by name under "Same atoms as", beside the note that says how they differ. "See the electrons" links each element to its Atom tab through a store request (`showTab`), which flies there and reopens the panel, rather than drawing shared or handed-over electrons on the card: the shell diagram already exists and is accessible, and drawing bonds per compound would need its own data.
 
+## Amendment (2026-12-08): candidate highlight
+
+The table guidance worked only by taking light away: while carrying, tiles that lead nowhere dim and the candidates are what is left. That reads as "these are greyed out" more than "go here", and with one or two atoms carried most of the table is still a candidate.
+
+**Decision.** While Combine is open, candidate tiles also glow, more the more they lead to. The level comes from the same `suggestionWeights` as the dim (each compound the carry is still part of adds its everyday weight to every element it still needs), not from a raw count of combinations, so oxygen outshines a rarer partner. A tile that leads nowhere, or that the carry limit refuses, gets none. With nothing carried and no context picked, every element that starts a compound glows by its weight; a picked context keeps its own lighting.
+
+**How it is drawn.** Through the per-tile glow and pulse a tile already has for waking (`aSurface`, [ADR 6](0006-family-themes.md)), in the tile's family glow colour: a candidate takes the stronger of its wake glow and its highlight. No draw call, attribute or shader change is added. The glow breathes with the tiles' pulse, and is a steady light with reduced motion. The tile underfoot keeps its awake look.
+
+**The dim stays, lighter.** The faintest candidate's dim drops from 0.6 to 0.35 (`CONFIG.combine.suggestDim`): the glow now carries the ranking, and the dim only has to separate candidates from the rest. Tiles that lead nowhere still dim fully.
+
+**Not glow only.** The tray's guidance line says what the glow means, and the screen-reader status names the strongest candidates when the carry changes.
+
+**Alternatives.** A ring around each candidate: one more draw call and a second thing to read beside the selection ring. A count on the tile: needs new atlas glyphs, and a number invites reading it as a score, which the sandbox avoids.
+
 ## Consequences
 
 - The total JavaScript ceiling rises for this phase (ADR 3 amendment); the shell ceiling does not.
