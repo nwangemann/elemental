@@ -43,6 +43,7 @@ export default function TunePanel() {
   const setCharacter = useGroup('character');
   const setCamera = useGroup('camera');
   const setPacing = useGroup('pacing');
+  const setSound = useGroup('sound');
 
   useControls('actions', {
     'copy as defaults': button(() => {
@@ -57,6 +58,7 @@ export default function TunePanel() {
       setCharacter(CONFIG.character);
       setCamera(CONFIG.camera);
       setPacing(CONFIG.pacing);
+      setSound(CONFIG.sound);
     }),
   });
 

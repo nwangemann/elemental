@@ -176,6 +176,14 @@ export function stepGait(
   state.blend = damp(state.blend, Math.min(1, s / p.walkSpeed), p.blendRate, dt);
 }
 
+/**
+ * True when a foot came down between two walk-cycle phases: the left foot lands a quarter of
+ * the way round the cycle and the right three quarters. The phase only moves while walking.
+ */
+export function footfall(previous: number, phase: number): boolean {
+  return Math.floor(((previous + 0.25) % 1) * 2) !== Math.floor(((phase + 0.25) % 1) * 2);
+}
+
 /** What the feet were on last frame: a tile number (0 for none) and the height of its top. */
 export interface Footing {
   tile: number;

@@ -206,6 +206,17 @@ export const CONFIG_DEFAULTS = {
     /** Seconds of stillness before the idle rate starts. */
     settle: 1.5,
   },
+  sound: {
+    /** Sound (`core/sound.ts`, ADR 22): master level, 0–1. */
+    volume: 0.5,
+    /** Hydrogen's chime pitch, Hz, and the octaves the table spans below it. */
+    chimeTop: 1760,
+    chimeOctaves: 4,
+    /** Level of a chime and of a footstep before the master, and a multiplier on ring times. */
+    chimeGain: 0.5,
+    stepGain: 0.35,
+    chimeRing: 1,
+  },
   combine: {
     /** Carried atoms' orbs (`core/orbs.ts`): radius, and where the stacks float. */
     orbRadius: 0.05,
@@ -378,6 +389,14 @@ export const CONFIG_RANGES: { [G in ConfigGroup]: { [K in keyof Config[G]]: Rang
   pacing: {
     idleFps: { min: 0, max: 60, step: 1 },
     settle: { min: 0.1, max: 5, step: 0.1 },
+  },
+  sound: {
+    volume: { min: 0, max: 1, step: 0.01 },
+    chimeTop: { min: 440, max: 3520, step: 1 },
+    chimeOctaves: { min: 1, max: 5, step: 1 },
+    chimeGain: { min: 0, max: 1, step: 0.01 },
+    stepGain: { min: 0, max: 1, step: 0.01 },
+    chimeRing: { min: 0.2, max: 3, step: 0.05 },
   },
   combine: {
     orbRadius: { min: 0.02, max: 0.15, step: 0.005 },

@@ -4,6 +4,7 @@ import {
   createFooting,
   createGait,
   createPose,
+  footfall,
   GESTURE_NONE,
   GESTURE_REACH,
   GESTURE_TOSS,
@@ -249,5 +250,31 @@ describe('gait', () => {
     h.still = 5;
     startGesture(h, GESTURE_REACH);
     expect(h.still).toBe(0);
+  });
+});
+
+describe('footfall', () => {
+  it('lands two feet per cycle while walking and none while standing', () => {
+    const count = (speed: number) => {
+      const g = createGait();
+      let falls = 0;
+      for (let i = 0; i < 600; i++) {
+        const before = g.phase;
+        stepGait(g, speed, 1 / 60, P);
+        if (footfall(before, g.phase)) falls++;
+      }
+      return { falls, cycles: (speed * 10) / P.strideLength };
+    };
+    expect(count(0).falls).toBe(0);
+    const walk = count(P.walkSpeed);
+    expect(Math.abs(walk.falls - 2 * walk.cycles)).toBeLessThanOrEqual(1);
+  });
+
+  it('lands as the lifted foot comes down, across the wrap too', () => {
+    expect(footfall(0.24, 0.26)).toBe(true);
+    expect(footfall(0.74, 0.76)).toBe(true);
+    expect(footfall(0.26, 0.74)).toBe(false);
+    expect(footfall(0.98, 0.02)).toBe(false);
+    expect(footfall(0.76, 0.24)).toBe(false);
   });
 });

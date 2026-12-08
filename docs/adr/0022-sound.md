@@ -33,4 +33,4 @@ Sound is synthesised with the WebAudio API directly, from numbers the app alread
 - A visitor who never unmutes downloads and runs no audio code.
 - About 2.5 KB of gzipped JavaScript in total; ADR 3 is amended to make room.
 - How it sounds cannot be checked by a test or in a headless browser. Tests cover the maths, that no `AudioContext` exists before a gesture, and that nodes are created after one; the timbres are tuned by ear through `?tune`.
-- Timbres are a first pass. All their numbers live in `CONFIG.sound`, so tuning does not touch the engine.
+- Timbres are a first pass. Overall levels, the top pitch, the span and the ring time live in `CONFIG.sound`; each family's voice is a row in a table in `core/sound.ts`. Tuning touches neither the engine nor the scene.
