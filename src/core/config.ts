@@ -69,6 +69,8 @@ export const CONFIG_DEFAULTS = {
     numberInset: 0.09,
     /** Lift above the tile top, to avoid z-fighting. */
     lift: 0.002,
+    /** How far a label fades on a fully dimmed tile, 0–1. */
+    dimFade: 0.6,
   },
   character: {
     /** Body height (capsule, end to end) and radius, world units. */
@@ -258,6 +260,7 @@ export const CONFIG_RANGES: { [G in ConfigGroup]: { [K in keyof Config[G]]: Rang
     numberSize: { min: 0.05, max: 0.4, step: 0.01 },
     numberInset: { min: 0, max: 0.3, step: 0.01 },
     lift: { min: 0, max: 0.02, step: 0.001 },
+    dimFade: { min: 0, max: 1, step: 0.05 },
   },
   character: {
     height: { min: 0.3, max: 1.2, step: 0.01 },

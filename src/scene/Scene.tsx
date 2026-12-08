@@ -10,7 +10,7 @@ import { parseDeepLink } from '../core/explorer.ts';
 import { createLedge } from '../core/ledge.ts';
 import { createPacer } from '../core/pacer.ts';
 import { TILES } from '../core/layout.ts';
-import { createDimLayer } from '../core/lens.ts';
+import { createDimLayer, createShownDim } from '../core/lens.ts';
 import { createStick, createWalkTarget } from '../core/steering.ts';
 import { createTapMarker } from '../core/tapMarker.ts';
 import { CameraRig } from './CameraRig.tsx';
@@ -78,6 +78,7 @@ export function Scene({ onPerf }: { onPerf?: (report: Readonly<PerfReport>) => v
   const era = useMemo(() => createSceneEra(), []);
   const gait = useMemo(() => createGait(), []);
   const suggest = useMemo(() => createDimLayer(TILES.length), []);
+  const shownDim = useMemo(() => createShownDim(TILES.length), []);
   const orbs = useMemo(
     () => createOrbFollow(controller.x, ledge.y, controller.z, controller.heading),
     [controller, ledge],
@@ -130,9 +131,10 @@ export function Scene({ onPerf }: { onPerf?: (report: Readonly<PerfReport>) => v
           phase={phase}
           era={era}
           suggest={suggest}
+          shown={shownDim}
         />
         <TileRings key={`rings-${version}`} activation={activation} />
-        <Labels key={`labels-${version}`} activation={activation} />
+        <Labels key={`labels-${version}`} activation={activation} dim={shownDim} />
         <Character
           key={`character-${version}`}
           controller={controller}

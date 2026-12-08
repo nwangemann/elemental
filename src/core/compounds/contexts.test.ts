@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ELEMENTS } from '../elements/index.ts';
+import { contextSetsHeight } from '../lens.ts';
 import {
   AIR_PPMV,
   BODY_KG,
@@ -144,5 +145,12 @@ describe('context picker', () => {
     expect(contextFromHash('#/O?lens=density&context=earth')).toBe('earth');
     expect(contextFromHash('#/O?context=moon')).toBeNull();
     expect(contextFromHash('#/O')).toBeNull();
+  });
+
+  it('agrees with the lens menu on which contexts set the heights', () => {
+    for (const context of CONTEXTS) {
+      expect(contextSetsHeight(context)).toBe(contextLevels(context, symbols) !== null);
+    }
+    expect(contextSetsHeight(null)).toBe(false);
   });
 });

@@ -3,6 +3,8 @@
 ## Unreleased
 
 - The figure climbs tall tiles instead of stopping at them: walk into a face too tall to hop and it goes straight up hand over hand, then hops over the top. Let go part way and it drops back down. A tap or a keyboard step now climbs anything in its way, so every tile can be reached from anywhere, the ground included, under any lens.
+- Labels fade with their tile when a filter, a Combine suggestion or a lens dims it, so the tiles that matter stand out.
+- While a Combine context sets the tile heights, the Height menu says so (“By share (Combine)”) instead of reading Flat, and comes back when the context goes.
 
 ## 0.3.2 — 2026-12-01
 

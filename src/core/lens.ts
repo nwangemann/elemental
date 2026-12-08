@@ -299,6 +299,28 @@ export function shownDim(dim: number, awake: number): number {
   return dim * (1 - awake);
 }
 
+/**
+ * Each tile's dim as it is drawn, shared by the tiles and their labels. The tiles write it and
+ * count each rewrite in `version`, so the labels copy it only when it changed.
+ */
+export interface ShownDim {
+  levels: Float32Array;
+  version: number;
+}
+
+export function createShownDim(n: number): ShownDim {
+  return { levels: new Float32Array(n), version: 0 };
+}
+
+/**
+ * True when a Combine context sets the tile heights itself, over the height lens: every context
+ * with shares. The kitchen has none and leaves the heights alone. Kept here, apart from the
+ * contexts' data, so the lens menu can ask without loading it; a test holds the two together.
+ */
+export function contextSetsHeight(context: string | null): boolean {
+  return context !== null && context !== 'kitchen';
+}
+
 /** How tall the height lens draws: the top tile's lift, and the lift of the lowest known value. */
 export interface LiftParams {
   lensHeight: number;

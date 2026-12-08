@@ -1,5 +1,12 @@
 import { Suspense, lazy, useEffect, useId, useState } from 'react';
-import { LENS_KEYS, LENS_LABELS, cycleLens, isLensKey, type LensKey } from '../core/lens.ts';
+import {
+  LENS_KEYS,
+  LENS_LABELS,
+  contextSetsHeight,
+  cycleLens,
+  isLensKey,
+  type LensKey,
+} from '../core/lens.ts';
 import { isTextEntry } from '../scene/useKeyboardInput.ts';
 import { useAppStore } from '../state/store.ts';
 import { DiscoveryControl } from './DiscoveryControl.tsx';
@@ -19,6 +26,14 @@ const LENSES = [
 
 type Which = (typeof LENSES)[number]['which'];
 
+/** The Height menu's value and words while a Combine context sets the heights instead. */
+const BY_CONTEXT = 'context';
+const BY_CONTEXT_LABEL = 'By share (Combine)';
+
+/** True while Combine is open on a context that sets the tile heights. */
+const heightHeld = (s: ReturnType<typeof useAppStore.getState>): boolean =>
+  s.combine.open && contextSetsHeight(s.combine.context);
+
 function setLens(which: Which, key: LensKey | null) {
   const store = useAppStore.getState();
   if (which === 'height') store.setLensHeight(key);
@@ -32,10 +47,13 @@ function setLens(which: Which, key: LensKey | null) {
  * `scene/TemperatureLens.tsx`) and the discovery timeline (`DiscoveryControl`,
  * `scene/DiscoveryLens.tsx`). H and G (Shift backward) cycle each lens outside text fields, T
  * toggles the temperature and Y the timeline; a key press is announced, since focus stays on the table.
+ * While a Combine context sets the tile heights, the Height select says so and is disabled, and H
+ * only announces it; the chosen lens comes back when the context goes.
  */
 export function LensControl() {
   const id = useId();
   const lens = useAppStore((s) => s.lens);
+  const held = useAppStore(heightHeld);
   const [announce, setAnnounce] = useState('');
 
   useEffect(() => {
@@ -44,6 +62,10 @@ export function LensControl() {
       const l = LENSES.find((x) => x.code === e.code);
       if (!l) return;
       e.preventDefault();
+      if (l.which === 'height' && heightHeld(useAppStore.getState())) {
+        setAnnounce('Height is set by Combine');
+        return;
+      }
       const next = cycleLens(useAppStore.getState().lens[l.which], e.shiftKey ? -1 : 1);
       setLens(l.which, next);
       setAnnounce(`${l.label} lens${next === null ? ' off' : `: ${LENS_LABELS[next]}`}`);
@@ -61,13 +83,15 @@ export function LensControl() {
           </label>
           <select
             id={`${id}-${l.which}`}
-            value={lens[l.which] ?? ''}
+            value={held && l.which === 'height' ? BY_CONTEXT : (lens[l.which] ?? '')}
+            disabled={held && l.which === 'height'}
             aria-keyshortcuts={l.key}
             onChange={(e) => {
               const v = e.target.value;
               setLens(l.which, isLensKey(v) ? v : null);
             }}
           >
+            {held && l.which === 'height' && <option value={BY_CONTEXT}>{BY_CONTEXT_LABEL}</option>}
             <option value="">{l.off}</option>
             {LENS_KEYS.map((k) => (
               <option key={k} value={k}>

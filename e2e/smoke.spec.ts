@@ -583,10 +583,17 @@ test('a context lights its elements, lists its compounds and goes into the link'
     'true',
   );
   await expect(tray.getByRole('list', { name: 'Your body compounds' })).toContainText('Urea');
+  // The body's shares set the heights, so the Height menu says so and cannot be changed.
+  const height = page.getByRole('combobox', { name: 'Height' });
+  await expect(height).toBeDisabled();
+  await expect(height.locator('option:checked')).toHaveText('By share (Combine)');
 
   // Another context swaps the list and the link; pressing it again clears both.
   await picker.getByRole('button', { name: 'Kitchen' }).click();
   await expect(page).toHaveURL(/#\/O\?context=kitchen$/);
+  // The kitchen has no shares: the height lens is the player's again.
+  await expect(height).toBeEnabled();
+  await expect(height.locator('option:checked')).toHaveText('Flat');
   await expect(tray.getByRole('button', { name: /Show me sugar/i })).toBeVisible();
   await picker.getByRole('button', { name: 'Kitchen' }).click();
   await expect(page).toHaveURL(/#\/O$/);

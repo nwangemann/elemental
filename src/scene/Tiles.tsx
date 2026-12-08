@@ -26,6 +26,7 @@ import {
   mergeDim,
   takeDimLayer,
   type DimLayer,
+  type ShownDim,
   shownDim,
   stepDim,
   tintAt,
@@ -86,16 +87,19 @@ const EMPTY_DIM = createDim(NO_FILTERS, null);
 /**
  * Writes every tile's shown dim into the `aDim` buffer: the strongest of the filters' dim, the
  * temperature lens's unknown dim (`CONFIG.tiles.unknownDim` of it) and the discovery lens's grey
- * (`CONFIG.tiles.eraDim` of it), lifted as the tile wakes.
+ * (`CONFIG.tiles.eraDim` of it), lifted as the tile wakes. `shown.levels` is that buffer, which
+ * the labels read too.
  */
 function writeDim(
-  out: Float32Array,
+  shown: ShownDim,
   dim: Dim,
   phase: PhaseEase,
   era: EraEase,
   activation: Activation,
 ): void {
   const { unknownDim, eraDim } = CONFIG.tiles;
+  const out = shown.levels;
+  shown.version++;
   for (let i = 0; i < out.length; i++) {
     const level = Math.max(
       dim.levels[i]!,
@@ -150,7 +154,7 @@ function createStudioEnvironment(gl: WebGLRenderer): Texture {
 }
 
 /** The tile box plus its per-instance surface (dynamic) and glow colour (fixed) attributes. */
-function createTileGeometry(): BoxGeometry {
+function createTileGeometry(dimLevels: Float32Array): BoxGeometry {
   const geometry = new BoxGeometry(LAYOUT.tileSize, CONFIG.tiles.height, LAYOUT.tileSize);
   const surface = new InstancedBufferAttribute(new Float32Array(TILES.length * 4), 4);
   const glow = new Float32Array(TILES.length * 3);
@@ -159,7 +163,7 @@ function createTileGeometry(): BoxGeometry {
     color.set(THEME_OF_TILE[i]!.awake.glowColor).toArray(glow, i * 3);
   geometry.setAttribute(SURFACE_ATTRIBUTE, surface.setUsage(DynamicDrawUsage));
   geometry.setAttribute(GLOW_COLOR_ATTRIBUTE, new InstancedBufferAttribute(glow, 3));
-  const dim = new InstancedBufferAttribute(new Float32Array(TILES.length), 1);
+  const dim = new InstancedBufferAttribute(dimLevels, 1);
   geometry.setAttribute(DIM_ATTRIBUTE, dim.setUsage(DynamicDrawUsage));
   const phase = new InstancedBufferAttribute(new Float32Array(TILES.length), 1);
   geometry.setAttribute(PHASE_ATTRIBUTE, phase.setUsage(DynamicDrawUsage));
@@ -190,6 +194,7 @@ export function Tiles({
   phase,
   era,
   suggest,
+  shown,
 }: {
   activation: Activation;
   tint: TintEase;
@@ -197,13 +202,15 @@ export function Tiles({
   era: EraEase;
   /** Combine mode's suggestion dim, written by `Suggestions` while carrying. */
   suggest: DimLayer;
+  /** The dim as drawn, written here every time it changes and read by `Labels`. */
+  shown: ShownDim;
 }) {
   const mesh = useRef<InstancedMesh>(null);
   const dummy = useMemo(() => new Object3D(), []);
   const gl = useThree((s) => s.gl);
 
   const material = useMemo(() => createTileMaterial(createStudioEnvironment(gl)), [gl]);
-  const geometry = useMemo(() => createTileGeometry(), []);
+  const geometry = useMemo(() => createTileGeometry(shown.levels), [shown]);
   const dimRef = useRef<Dim>(EMPTY_DIM);
 
   // Targets come from the store's filters now and whenever the player changes one; no re-render.
@@ -248,9 +255,8 @@ export function Tiles({
     const dimChanged = dim.moving;
     if (dim.moving) dim.moving = stepDim(dim.levels, dim.targets, dt, reduced ? 0 : dimDuration);
     if (dimChanged || phase.moved || era.moved || activation.anyDirty) {
-      const shown = m.geometry.getAttribute(DIM_ATTRIBUTE) as InstancedBufferAttribute;
-      writeDim(shown.array as Float32Array, dim, phase, era, activation);
-      shown.needsUpdate = true;
+      writeDim(shown, dim, phase, era, activation);
+      m.geometry.getAttribute(DIM_ATTRIBUTE).needsUpdate = true;
     }
     if (phase.moved) writePhase(m.geometry.getAttribute(PHASE_ATTRIBUTE), phase);
     const colours = m.instanceColor;
@@ -278,15 +284,14 @@ export function Tiles({
       m.setColorAt(i, color); // creates `instanceColor`; the tint writes the real colour below
       writeColour(m.instanceColor!.array as Float32Array, tint, activation, i);
     }
-    const shown = m.geometry.getAttribute(DIM_ATTRIBUTE) as InstancedBufferAttribute;
-    writeDim(shown.array as Float32Array, dimRef.current, phase, era, activation);
-    shown.needsUpdate = true;
+    writeDim(shown, dimRef.current, phase, era, activation);
+    m.geometry.getAttribute(DIM_ATTRIBUTE).needsUpdate = true;
     writePhase(m.geometry.getAttribute(PHASE_ATTRIBUTE), phase);
     m.instanceMatrix.needsUpdate = true;
     surface.needsUpdate = true;
     if (m.instanceColor) m.instanceColor.needsUpdate = true;
     m.computeBoundingSphere();
-  }, [activation, dummy, tint, phase, era]);
+  }, [activation, dummy, tint, phase, era, shown]);
 
   // The height lens moves tiles after the bounds are computed; the table is always in view anyway.
   return (
