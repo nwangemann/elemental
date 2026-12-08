@@ -227,6 +227,19 @@ export const HEROES: Readonly<Partial<Record<string, Theme>>> = {
     [10, 2, 0.6, 0.7, -1.2, 1.2, 0.04, '#ffd2ad'],
     '#e8834a',
   ),
+  Ag: family(
+    'transition',
+    'Polished silver, bright and cool.',
+    {
+      roughness: 0.1,
+      metalness: 1,
+      glow: 0.1,
+      pulse: 0,
+    },
+    // Quick, cool sparkles: the tile is too pale for white ones to show.
+    [12, 3, 0.7, 0.8, -0.8, 1, 0.04, '#9fd4ff'],
+    '#eef2f6',
+  ),
 };
 
 /** An element's theme: its hero override if it has one, else its family's. */
