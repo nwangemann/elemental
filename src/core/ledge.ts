@@ -20,8 +20,12 @@ import { damp } from './damp.ts';
  *   `hopStep` get the base hop; taller ones scale its apex with the step and its length with the
  *   square root, so a bigger climb is a bigger, slower jump (ADR 0014).
  *
- * Which steps may be climbed at all is not decided here: `core/climb.ts` stops walking at a cliff
- * before the body gets over it.
+ * - **Climb:** while `core/climb.ts` has the body on a cliff face (`climbTop`), the feet go
+ *   straight up it at `climbSpeed`, to no higher than the top. Once the body gets over the lip it
+ *   hops the rest; when the climb is let go, it falls.
+ *
+ * Which steps are cliffs is not decided here: `core/climb.ts` stops walking at one before the
+ * body gets over it.
  *
  * Landing from either squashes the body a little, recovering over a moment.
  */
@@ -29,7 +33,9 @@ import { damp } from './damp.ts';
 export const LEDGE_STAND = 0;
 export const LEDGE_FALL = 1;
 export const LEDGE_HOP = 2;
-export type LedgeMode = typeof LEDGE_STAND | typeof LEDGE_FALL | typeof LEDGE_HOP;
+export const LEDGE_CLIMB = 3;
+export type LedgeMode =
+  typeof LEDGE_STAND | typeof LEDGE_FALL | typeof LEDGE_HOP | typeof LEDGE_CLIMB;
 
 export interface LedgeParams {
   /** Smoothing of the standing height toward the surface, 1/s. */
@@ -47,6 +53,8 @@ export interface LedgeParams {
   microStep: number;
   microHopHeight: number;
   microHopDuration: number;
+  /** Speed up a cliff face, units/s. */
+  climbSpeed: number;
   /** Body squash on landing (fraction of height) and how fast it recovers, 1/s. */
   landSquash: number;
   squashRecover: number;
@@ -140,7 +148,8 @@ export function hopHeightAt(from: number, to: number, t: number, apex: number): 
  * Advances the vertical state by `dt`. `support` is what is under the body this frame
  * (`surfaceAt`) and `floor` that surface's current height (a tile's top with its rise, or 0).
  * `rise` is how much higher `support` stands than the tile being left, not counting wake rises;
- * it decides micro-hops and defaults to the plain height difference.
+ * it decides micro-hops and defaults to the plain height difference. `climbTop` is the height of
+ * the top of the cliff being climbed, or negative when there is none.
  */
 export function stepLedge(
   s: LedgeState,
@@ -149,8 +158,30 @@ export function stepLedge(
   dt: number,
   p: LedgeParams,
   rise: number = floor - s.y,
+  climbTop = -1,
 ): void {
   s.squash = damp(s.squash, 0, p.squashRecover, dt);
+
+  if (climbTop < 0) {
+    if (s.mode === LEDGE_CLIMB) startFall(s, support);
+  } else if (s.mode === LEDGE_STAND || s.mode === LEDGE_FALL) {
+    s.mode = LEDGE_CLIMB;
+    s.on = support;
+    s.vy = 0;
+  }
+  if (s.mode === LEDGE_CLIMB) {
+    if (support === s.on || support === GROUND) {
+      s.y = Math.min(climbTop, s.y + p.climbSpeed * dt);
+      return;
+    }
+    // Over the lip: hop the rest, or land if the top has sunk to the feet meanwhile.
+    if (floor > s.y) startHop(s, support, floor, p);
+    else {
+      s.on = support;
+      land(s, floor, p);
+      return;
+    }
+  }
 
   if (s.mode === LEDGE_STAND && support !== s.on) {
     if (support === GROUND) {
@@ -198,20 +229,20 @@ export function stepLedge(
 
 /**
  * How far the arms go up for what the body is doing, 0–1: all the way for a fall or a full hop,
- * in proportion to the apex for a smaller one (a micro-hop), 0 standing.
+ * in proportion to the apex for a smaller one (a micro-hop), 0 standing or climbing.
  */
 export function airLift(s: LedgeState, p: LedgeParams): number {
   if (s.mode === LEDGE_FALL) return 1;
-  if (s.mode === LEDGE_STAND) return 0;
+  if (s.mode !== LEDGE_HOP) return 0;
   return p.hopHeight > 0 ? Math.min(1, s.hopApex / p.hopHeight) : 1;
 }
 
-/** True while falling or hopping. */
+/** True while falling, hopping or climbing. */
 export function isAirborne(s: LedgeState): boolean {
   return s.mode !== LEDGE_STAND;
 }
 
-/** The tile the body stands on top of, or `GROUND` while on the ground, falling or hopping. */
+/** The tile the body stands on top of, or `GROUND` while on the ground, falling, hopping or climbing. */
 export function standingOn(s: LedgeState): number {
   return s.mode === LEDGE_STAND ? s.on : GROUND;
 }

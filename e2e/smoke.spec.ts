@@ -318,7 +318,7 @@ test('with reduced motion the timeline plays a decade at a time', async ({ page 
   );
 });
 
-test('walking a density landscape climbs small steps and pushes up a cliff', async ({ page }) => {
+test('walking a density landscape climbs small steps and scales a cliff', async ({ page }) => {
   const status = page.locator('[data-tile]');
 
   // Potassium to iron rises a little at each tile: the walk climbs on through.
@@ -335,8 +335,8 @@ test('walking a density landscape climbs small steps and pushes up a cliff', asy
   await reachedIron;
   await page.keyboard.up('ArrowRight');
 
-  // Krypton is a gas, bromine a liquid far denser: walking left from krypton meets a cliff,
-  // stops at its face a moment, then climbs it while the key is held.
+  // Krypton is a gas, bromine a liquid far denser: walking left from krypton meets a cliff
+  // and climbs its face while the key is held.
   await page.goto('/#/Kr?lens=density');
   await expect(status).toHaveAttribute('data-tile', '36', { timeout: slow(15_000) });
   await page.waitForTimeout(1_000);
@@ -349,7 +349,7 @@ test('walking a density landscape climbs small steps and pushes up a cliff', asy
   await reachedBromine;
   await page.keyboard.up('ArrowLeft');
 
-  // A keyboard tile step is a "go to that element": it climbs any cliff.
+  // A walk target climbs a cliff in its way too: a keyboard tile step always arrives.
   await page.goto('/#/Kr?lens=density');
   await expect(status).toHaveAttribute('data-tile', '36', { timeout: slow(15_000) });
   await page.keyboard.press('j');

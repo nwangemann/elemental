@@ -7,7 +7,7 @@ import type { MoveIntent } from './input.ts';
  * - the keyboard (`core/input.ts`), which always wins;
  * - the on-screen joystick, an analog vector whose length scales speed;
  * - a walk target set by clicking or tapping the table, steered toward in a straight line
- *   (tiles are flat and there are no obstacles) and slowed on approach so the body stops on it.
+ *   (a cliff on the way is climbed, `core/climb.ts`) and slowed on approach so the body stops on it.
  *
  * Keyboard or joystick input cancels a walk target, so the player can always take over.
  */
@@ -27,14 +27,6 @@ export interface WalkTarget {
   active: boolean;
   x: number;
   z: number;
-  /**
-   * True when the walk may climb any cliff on the way (`core/climb.ts`): keyboard tile steps and
-   * the way back to the table, which are "go to that element" and must always arrive. A tap's
-   * walk is false and stops at a cliff on the way, though it still climbs onto `tile` itself.
-   */
-  climb: boolean;
-  /** The tile the target snapped to, or `GROUND` (0) for a point over a gap or the ground. */
-  tile: number;
 }
 
 /** Joystick deflection in world x/z, length 0–1. Screen up is −z, matching the fixed camera. */
@@ -44,7 +36,7 @@ export interface Stick {
 }
 
 export function createWalkTarget(): WalkTarget {
-  return { active: false, x: 0, z: 0, climb: false, tile: 0 };
+  return { active: false, x: 0, z: 0 };
 }
 
 export function createStick(): Stick {
@@ -54,18 +46,14 @@ export function createStick(): Stick {
 /**
  * Sets the walk target from a point on the table plane. A point on a tile snaps to that tile's
  * centre (so "walk there" lands squarely on the element); a point over a gap or empty cell is
- * kept as it is. `climb` lets the walk go over cliffs (see `WalkTarget`); without it the walk
- * still climbs onto the tile it snapped to, so a tap on a tall tile from below gets on it. Returns the element
- * number under the point, or null.
+ * kept as it is. Returns the element number under the point, or null.
  */
-export function setWalkTarget(t: WalkTarget, x: number, z: number, climb = false): number | null {
+export function setWalkTarget(t: WalkTarget, x: number, z: number): number | null {
   const number = tileAtPoint(x, z);
   const tile = number === null ? undefined : TILES[number - 1];
   t.x = tile ? tile.x : x;
   t.z = tile ? tile.z : z;
   t.active = true;
-  t.climb = climb;
-  t.tile = number ?? 0;
   return number;
 }
 

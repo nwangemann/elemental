@@ -98,6 +98,9 @@ export const CONFIG_DEFAULTS = {
     airOut: 0.6,
     airRiseRate: 22,
     airSettleRate: 7,
+    /** Climbing a cliff face: arms raised this far, each reaching this much more in turn. */
+    climbRaise: 2.6,
+    climbReach: 0.45,
     /** Controller (see `core/controller.ts`): top speed in units/s and the Shift fraction. */
     moveSpeed: 2.6,
     slowFactor: 0.4,
@@ -125,8 +128,8 @@ export const CONFIG_DEFAULTS = {
     /**
      * Climbing a landscape (see `core/climb.ts`, ADR 0014): steps up to `hopStep` get the base
      * hop and taller ones a bigger one; tile-to-tile steps up to `stepGlide` are smoothed; a step
-     * up taller than `climbLimit` is a cliff that blocks walking, until walking keeps pushing into
-     * it for `climbPush` s, when the figure hops on up. Units, and s.
+     * up taller than `climbLimit` is a cliff, climbed up its face at `climbSpeed` units/s by a
+     * body that keeps moving into it. Units.
      */
     hopStep: 0.18,
     stepGlide: 0.12,
@@ -135,7 +138,7 @@ export const CONFIG_DEFAULTS = {
     microHopHeight: 0.05,
     microHopDuration: 0.18,
     climbLimit: 0.45,
-    climbPush: 0.3,
+    climbSpeed: 1.5,
     /** Body squash on landing (fraction of height) and its recovery, 1/s. */
     landSquash: 0.12,
     squashRecover: 9,
@@ -276,6 +279,8 @@ export const CONFIG_RANGES: { [G in ConfigGroup]: { [K in keyof Config[G]]: Rang
     airOut: { min: -0.8, max: 1.2, step: 0.05 },
     airRiseRate: { min: 1, max: 60, step: 1 },
     airSettleRate: { min: 1, max: 30, step: 0.5 },
+    climbRaise: { min: 0, max: 3.14, step: 0.05 },
+    climbReach: { min: 0, max: 1.5, step: 0.05 },
     moveSpeed: { min: 0.5, max: 8, step: 0.1 },
     slowFactor: { min: 0.1, max: 1, step: 0.05 },
     accelRate: { min: 1, max: 30, step: 0.5 },
@@ -298,7 +303,7 @@ export const CONFIG_RANGES: { [G in ConfigGroup]: { [K in keyof Config[G]]: Rang
     microHopHeight: { min: 0, max: 0.3, step: 0.005 },
     microHopDuration: { min: 0.05, max: 0.6, step: 0.01 },
     climbLimit: { min: 0.1, max: 2, step: 0.01 },
-    climbPush: { min: 0, max: 1.5, step: 0.05 },
+    climbSpeed: { min: 0.2, max: 5, step: 0.1 },
     landSquash: { min: 0, max: 0.4, step: 0.01 },
     squashRecover: { min: 1, max: 30, step: 0.5 },
     edgeBand: { min: 0, max: 1.5, step: 0.05 },

@@ -38,7 +38,7 @@ export function TileStepper({
         nearestTile(controller.x, controller.z);
       const next = dir ? stepTile(from, dir) : stepNumber(from, delta);
       const tile = next === null ? TILES[from - 1] : TILES[next - 1];
-      if (tile) setWalkTarget(target, tile.x, tile.z, true);
+      if (tile) setWalkTarget(target, tile.x, tile.z);
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);

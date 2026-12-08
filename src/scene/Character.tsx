@@ -10,11 +10,11 @@ import {
 import { restTop, tileTop, type Activation } from '../core/activation.ts';
 import { BOUNDARY, GROUND, outerBounds, surfaceAt } from '../core/boundary.ts';
 import {
-  AIRBORNE,
   blockCliffs,
-  createClimbPush,
+  createClimb,
+  holdClimb,
   holdOnHop,
-  stepClimbPush,
+  startClimb,
   type SurfaceHeight,
 } from '../core/climb.ts';
 import { CONFIG } from '../core/config.ts';
@@ -22,8 +22,15 @@ import { speedOf, stepController, type ControllerState } from '../core/controlle
 import type { FormClock } from '../core/forming.ts';
 import { createPose, poseOf, stepArms, stepGait, type GaitState } from '../core/gait.ts';
 import { createIntent, moveIntent, type InputState } from '../core/input.ts';
-import { airLift, isAirborne, LEDGE_HOP, stepLedge, type LedgeState } from '../core/ledge.ts';
-import { clearWalkTarget, steer, type Stick, type WalkTarget } from '../core/steering.ts';
+import {
+  airLift,
+  LEDGE_CLIMB,
+  LEDGE_HOP,
+  LEDGE_STAND,
+  stepLedge,
+  type LedgeState,
+} from '../core/ledge.ts';
+import { steer, type Stick, type WalkTarget } from '../core/steering.ts';
 import { CHARACTER_COLOR, EYE_COLOR } from '../core/palette.ts';
 
 /** Longest frame step fed to the controller and gait, so a background tab does not jump. */
@@ -45,12 +52,11 @@ export const CHARACTER_FRAME_PRIORITY = -1;
  * landing, and micro-hops small steps up between tiles. The walk cycle pauses while it is in
  * the air. `ledge` is parent-owned too, because
  * `TileActivator` reads it to wake a tile only once the character is on top. Over a height lens
- * landscape, `core/climb.ts` stops it at any step up taller than `climbLimit`; a tap's walk
- * target is dropped there (unless the cliff is the tapped tile itself, which it climbs onto),
- * while a keyboard step or a return (`target.climb`) hops on up. Walking held into a cliff stops
- * at its face for `climbPush` seconds, then hops on up too (`stepClimbPush`).
- * The arms go up and out for each hop or fall, and hold a formed compound up over the head
- * while Combine shows one (`stepArms`).
+ * landscape, `core/climb.ts` stops it at any step up taller than `climbLimit`, and a body that
+ * keeps moving into that face (walking or a walk target) climbs it: up the wall hand over hand,
+ * then a hop over the lip. Letting go drops it.
+ * The arms go up and out for each hop or fall, reach up the wall in a climb, and hold a formed
+ * compound up over the head while Combine shows one (`stepArms`).
  */
 export function Character({
   controller,
@@ -84,7 +90,7 @@ export function Character({
 
   const pose = useMemo(() => createPose(), []);
   const intent = useMemo(() => createIntent(), []);
-  const push = useMemo(() => createClimbPush(), []);
+  const climb = useMemo(() => createClimb(), []);
   const bounds = useMemo(() => outerBounds(BOUNDARY.margin, c.radius), [c.radius]);
   const skin = useMemo(
     () => new MeshStandardMaterial({ color: CHARACTER_COLOR, roughness: 0.6 }),
@@ -125,29 +131,27 @@ export function Character({
     const p = CONFIG.character;
     moveIntent(input, intent);
     steer(intent, stick, target, controller.x, controller.z, p);
-    // Walking (keys or joystick) drives the body when no walk target is left after steering.
-    const walking = !target.active && (intent.x !== 0 || intent.z !== 0);
-    const climbing = (target.active && target.climb) || (walking && push.climbing);
+    // A climb goes on while the move still faces the wall; it then presses square into it.
+    let climbing = holdClimb(climb, intent, ledge.mode === LEDGE_CLIMB);
     const fromX = controller.x;
     const fromZ = controller.z;
     stepController(controller, intent, dt, p, bounds);
     // Against a cliff the reference is where the feet are, or the top they are hopping onto.
-    const reference = Math.max(ledge.y, heightOf(ledge.on));
-    const blocked =
-      !climbing &&
-      blockCliffs(
-        controller,
-        fromX,
-        fromZ,
-        reference,
-        p.climbLimit,
-        p.radius - BOUNDARY.support,
-        heightOf,
-        // A tap still climbs onto the tile it picked, so a tall tile can be tapped back onto.
-        target.active ? target.tile : GROUND,
-      );
-    if (blocked && target.active) clearWalkTarget(target);
-    // A hop lands on the tile it was aimed at, however long a tall climb keeps it in the air.
+    // A climb goes up until what is left of the face is an ordinary hop.
+    const blocked = blockCliffs(
+      controller,
+      fromX,
+      fromZ,
+      Math.max(ledge.y, heightOf(ledge.on)),
+      climbing ? p.hopStep : p.climbLimit,
+      p.radius - BOUNDARY.support,
+      heightOf,
+      climb,
+    );
+    if (blocked && !climbing && ledge.mode !== LEDGE_HOP) {
+      climbing = startClimb(climb, intent.x, intent.z);
+    }
+    // A hop lands on the tile it was aimed at, however long it is in the air.
     if (ledge.mode === LEDGE_HOP && ledge.on !== GROUND) {
       holdOnHop(controller, fromX, fromZ, ledge.on);
     }
@@ -158,12 +162,12 @@ export function Character({
       support !== GROUND && ledge.on !== GROUND
         ? restTop(activation, support - 1) - restTop(activation, ledge.on - 1)
         : floor - ledge.y;
-    stepLedge(ledge, support, floor, dt, p, rise);
-    const airborne = isAirborne(ledge);
-    // Held against a cliff for a moment, walking climbs it next frame.
-    stepClimbPush(push, walking, blocked, airborne ? AIRBORNE : ledge.on, dt, p.climbPush);
-    if (!airborne) stepGait(gait, speedOf(controller), dt, p);
-    stepArms(gait, clock.id !== null, airLift(ledge, p), dt, p);
+    stepLedge(ledge, support, floor, dt, p, rise, climbing ? heightOf(climb.tile) : -1);
+    // The walk cycle pauses in the air and paces a climb.
+    const onWall = ledge.mode === LEDGE_CLIMB;
+    if (onWall) stepGait(gait, p.climbSpeed, dt, p);
+    else if (ledge.mode === LEDGE_STAND) stepGait(gait, speedOf(controller), dt, p);
+    stepArms(gait, clock.id !== null, airLift(ledge, p), onWall, dt, p);
     poseOf(gait, p, pose);
     // Landing squash on top of the gait's own, keeping volume.
     const squashY = pose.scaleY * (1 - ledge.squash);

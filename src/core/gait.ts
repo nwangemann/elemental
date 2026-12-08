@@ -2,8 +2,9 @@ import { damp } from './damp.ts';
 
 /**
  * Procedural body motion for the character: idle breathing, a walk cycle driven by speed, and
- * two arm gestures layered over it: holding a formed compound aloft (both hands up over the
- * head in a narrow V) and throwing the arms up and out while hopping or falling. Pure and
+ * three arm gestures layered over it: holding a formed compound aloft (both hands up over the
+ * head in a narrow V), throwing the arms up and out while hopping or falling, and reaching up a
+ * cliff face hand over hand while climbing it. Pure and
  * allocation-free: `stepGait` and `stepArms` advance a state object and `poseOf` writes into a
  * pose the caller reuses every frame.
  */
@@ -40,6 +41,9 @@ export interface GaitParams {
   /** How fast the air blend rises on take-off and settles after landing, 1/s. */
   airRiseRate: number;
   airSettleRate: number;
+  /** Climbing: arms raised this far, each reaching this much further in turn, radians. */
+  climbRaise: number;
+  climbReach: number;
 }
 
 export interface GaitState {
@@ -53,6 +57,8 @@ export interface GaitState {
   hold: number;
   /** 0 on the ground, 1 arms up for a hop or a fall. */
   air: number;
+  /** 0 off the wall, 1 climbing a cliff face. */
+  climb: number;
 }
 
 export interface Pose {
@@ -79,7 +85,7 @@ export interface Pose {
 const TAU = Math.PI * 2;
 
 export function createGait(): GaitState {
-  return { time: 0, phase: 0, blend: 0, hold: 0, air: 0 };
+  return { time: 0, phase: 0, blend: 0, hold: 0, air: 0, climb: 0 };
 }
 
 export function createPose(): Pose {
@@ -111,17 +117,19 @@ export function stepGait(state: GaitState, speed: number, dt: number, p: GaitPar
  * Eases the arm gestures toward what is happening: `holding` while a formed compound floats
  * overhead, and `air` (0–1, `airLift` in `core/ledge.ts`) while hopping or falling: 1 for a
  * fall or a full hop, less for a micro-hop. The air blend rises fast, so even a short hop
- * shows the arms up, and settles more slowly after landing.
+ * shows the arms up, and settles more slowly after landing. `climbing` is true on a cliff face.
  */
 export function stepArms(
   state: GaitState,
   holding: boolean,
   air: number,
+  climbing: boolean,
   dt: number,
   p: GaitParams,
 ): void {
   state.hold = damp(state.hold, holding ? 1 : 0, p.holdRate, dt);
   state.air = damp(state.air, air, air > state.air ? p.airRiseRate : p.airSettleRate, dt);
+  state.climb = damp(state.climb, climbing ? 1 : 0, p.airRiseRate, dt);
 }
 
 /** Writes the pose for the current state into `out` and returns it. */
@@ -140,24 +148,29 @@ export function poseOf(state: GaitState, p: GaitParams, out: Pose): Pose {
   out.scaleY = 1 + breath + p.stepSquash * (step - 0.5) * 2 * w;
   out.scaleXZ = 1 / Math.sqrt(out.scaleY);
 
-  // Feet swing opposite each other and lift only while moving forward.
-  const reach = (p.strideLength / 4) * w;
-  out.leftFootForward = reach * sin;
-  out.rightFootForward = -reach * sin;
-  out.leftFootLift = p.footLift * Math.max(0, cos) * w;
-  out.rightFootLift = p.footLift * Math.max(0, -cos) * w;
-
-  // Arms swing against the feet on the same side, less the more a gesture takes them over.
-  // Holding wins over the air gesture, so a hop with a compound overhead keeps it held.
+  // Holding wins over the air gesture, and both over the climb, so a hop with a compound
+  // overhead keeps it held and the hop over a cliff's lip throws the arms up.
   const hold = state.hold;
   const air = state.air * (1 - hold);
-  const swing = p.armSwing * sin * w * (1 - hold - air);
-  const raise = -(p.holdRaise * hold + p.airRaise * air);
+  const climb = state.climb * (1 - hold) * (1 - state.air);
+
+  // Feet swing opposite each other and lift only while moving forward. On a wall they step up
+  // in place instead of reaching into it.
+  const reach = (p.strideLength / 4) * w * (1 - climb);
+  out.leftFootForward = reach * sin;
+  out.rightFootForward = -reach * sin;
+  out.leftFootLift = p.footLift * Math.max(0, cos) * w * (1 + climb);
+  out.rightFootLift = p.footLift * Math.max(0, -cos) * w * (1 + climb);
+
+  // Arms swing against the feet on the same side, less the more a gesture takes them over.
+  // Climbing, each hand reaches up in turn with the foot on its side.
+  const swing = p.armSwing * sin * w * (1 - hold - air - climb) + p.climbReach * cos * climb;
+  const raise = -(p.holdRaise * hold + p.airRaise * air + p.climbRaise * climb);
   const spread = p.holdOut * hold + p.airOut * air;
   out.leftArm = raise - swing;
   out.rightArm = raise + swing;
   out.leftArmOut = spread;
   out.rightArmOut = spread;
-  out.shoulderLift = p.armReach * (hold + air * (p.airRaise / Math.PI));
+  out.shoulderLift = p.armReach * (hold + (p.airRaise * air + p.climbRaise * climb) / Math.PI);
   return out;
 }

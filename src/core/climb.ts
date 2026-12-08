@@ -4,31 +4,43 @@ import { LAYOUT, TILES } from './layout.ts';
 
 /**
  * Walking over a landscape of tiles at different heights (ADR 0014). A step up no taller than
- * `climbLimit` is climbed (`core/ledge.ts` hops it); a taller one is a cliff that blocks walking
- * like a wall, so the figure never ends up inside or on top of a column it could not climb.
- * Steps down are never blocked: the figure walks off and falls. Walking (keys or joystick) that
- * keeps pushing into a cliff climbs it after a moment (`stepClimbPush`), so no tile is a wall.
+ * `climbLimit` is hopped (`core/ledge.ts`); a taller one is a cliff. A cliff stops the body at
+ * its face, and a body that keeps moving into the face climbs it: straight up the wall, then an
+ * ordinary hop over the lip (`startClimb`, `holdClimb`). So no tile is a wall, for walking or
+ * for a walk target, and a tall one costs the time it takes to climb. Moving along a face
+ * slides instead. Steps down are never blocked: the figure walks off and falls.
  * Pure and allocation-free.
  */
 
 /** Height of the top of `support` (a tile number or `GROUND`), as the scene draws it now. */
 export type SurfaceHeight = (support: number) => number;
 
-/**
- * True when the surface under (x, z) rises more than `limit` above `reference` (the height the
- * feet are at or heading for). The tile `except` (a tapped walk's own target) is never a cliff,
- * so a walk can always climb onto the tile it was sent to.
- */
-export function isCliff(
+/** A climb in progress, and what `blockCliffs` ran into this frame. */
+export interface Climb {
+  /** The tile whose face is being climbed, or `GROUND` when not climbing. */
+  tile: number;
+  /** Unit direction into that face. */
+  nx: number;
+  nz: number;
+  /** The cliffs that stopped this frame's move along x and along z, or `GROUND`. */
+  hitX: number;
+  hitZ: number;
+}
+
+export function createClimb(): Climb {
+  return { tile: GROUND, nx: 0, nz: 0, hitX: GROUND, hitZ: GROUND };
+}
+
+/** The cliff under (x, z), or `GROUND`: a tile standing more than `limit` above `reference`. */
+export function cliffAt(
   x: number,
   z: number,
   reference: number,
   limit: number,
   heightOf: SurfaceHeight,
-  except: number = GROUND,
-): boolean {
+): number {
   const support = surfaceAt(x, z);
-  return support !== GROUND && support !== except && heightOf(support) - reference > limit;
+  return support !== GROUND && heightOf(support) - reference > limit ? support : GROUND;
 }
 
 /**
@@ -36,8 +48,8 @@ export function isCliff(
  * into a cliff, one axis at a time, so the figure slides along a cliff face instead of sticking
  * to it. Each axis probes `probe` ahead of the body's centre in the direction it moved (the body
  * radius less the tiles' support overhang puts the stop at about the cliff's face). The blocked
- * axis keeps its old position and loses its velocity. The tile `except` is climbable whatever its
- * height (see `isCliff`). Returns true when any axis was blocked.
+ * axis keeps its old position and loses its velocity. `reference` is the height the feet are at
+ * or heading for. Records the cliffs it hit in `hit` and returns true when any axis was blocked.
  */
 export function blockCliffs(
   s: ControllerState,
@@ -47,91 +59,72 @@ export function blockCliffs(
   limit: number,
   probe: number,
   heightOf: SurfaceHeight,
-  except: number = GROUND,
+  hit: Climb = SCRATCH,
 ): boolean {
-  let blocked = false;
   const dx = s.x - fromX;
-  if (dx !== 0 && isCliff(s.x + Math.sign(dx) * probe, fromZ, reference, limit, heightOf, except)) {
+  hit.hitX =
+    dx === 0 ? GROUND : cliffAt(s.x + Math.sign(dx) * probe, fromZ, reference, limit, heightOf);
+  if (hit.hitX !== GROUND) {
     s.x = fromX;
     s.vx = 0;
-    blocked = true;
   }
   const dz = s.z - fromZ;
-  if (dz !== 0 && isCliff(s.x, s.z + Math.sign(dz) * probe, reference, limit, heightOf, except)) {
+  hit.hitZ =
+    dz === 0 ? GROUND : cliffAt(s.x, s.z + Math.sign(dz) * probe, reference, limit, heightOf);
+  if (hit.hitZ !== GROUND) {
     s.z = fromZ;
     s.vz = 0;
-    blocked = true;
   }
-  return blocked;
+  return hit.hitX !== GROUND || hit.hitZ !== GROUND;
+}
+
+const SCRATCH = createClimb();
+
+/**
+ * How squarely a move must face a cliff to climb it, as the cosine of the angle between them:
+ * within 60°. A shallower move slides along the face.
+ */
+const INTO = 0.5;
+
+/**
+ * Starts a climb when the move (`ix`, `iz`), just stopped by `blockCliffs`, faces a cliff it hit
+ * squarely enough. With cliffs on both axes (an inside corner) it takes the one the move faces
+ * more. Returns true when a climb began.
+ */
+export function startClimb(c: Climb, ix: number, iz: number): boolean {
+  const alongX = c.hitX !== GROUND && (c.hitZ === GROUND || Math.abs(ix) >= Math.abs(iz));
+  const tile = alongX ? c.hitX : c.hitZ;
+  const into = Math.abs(alongX ? ix : iz);
+  if (tile === GROUND || into === 0 || into < INTO * Math.hypot(ix, iz)) return false;
+  c.tile = tile;
+  c.nx = alongX ? Math.sign(ix) : 0;
+  c.nz = alongX ? 0 : Math.sign(iz);
+  return true;
 }
 
 /**
- * Push to climb: walking held into a cliff for `delay` seconds lets the figure over it, so a tall
- * tile stops a walk at its face for a moment and then is hopped onto (`core/ledge.ts` scales the
- * hop to the step). Blocking stays on for ordinary walking, so the landscape still has shape.
+ * Carries a climb into the next frame. It goes on while the body is still on the wall (`onWall`,
+ * the ledge's climb mode) and the move still faces it; the move is then turned square to the
+ * face, so the body stays pressed against it and walks on over the lip at the top. Otherwise the
+ * climb ends (letting go drops the figure). Returns true while climbing.
  */
-export interface ClimbPush {
-  /** Seconds the current push has been held against a cliff. */
-  time: number;
-  /** True from the moment the push wins until the figure lands on a new surface. */
-  climbing: boolean;
-  /** The surface the figure stood on when the climb began (a tile number or `GROUND`). */
-  from: number;
-  /** True once the climb has left the ground: the next landing ends it. */
-  lifted: boolean;
-}
-
-/** Passed as `surface` to `stepClimbPush` while the figure is hopping or falling. */
-export const AIRBORNE = -1;
-
-export function createClimbPush(): ClimbPush {
-  return { time: 0, climbing: false, from: GROUND, lifted: false };
-}
-
-/**
- * Advances a push to climb by `dt`. `pushing` is true while walking input (keys or joystick, not
- * a walk target) is held, `blocked` whether `blockCliffs` stopped this frame's move, and
- * `surface` what the figure stands on, or `AIRBORNE`. Letting go resets the push; a climb ends
- * once the figure lands, or stands on a surface other than the one it climbed from, so the next
- * cliff needs a push of its own. Returns `climbing`:
- * when true, the next frame's move should skip `blockCliffs`.
- */
-export function stepClimbPush(
-  s: ClimbPush,
-  pushing: boolean,
-  blocked: boolean,
-  surface: number,
-  dt: number,
-  delay: number,
-): boolean {
-  if (!pushing) {
-    s.time = 0;
-    s.climbing = false;
+export function holdClimb(c: Climb, move: { x: number; z: number }, onWall: boolean): boolean {
+  if (c.tile === GROUND) return false;
+  const length = Math.hypot(move.x, move.z);
+  if (!onWall || length === 0 || move.x * c.nx + move.z * c.nz < INTO * length) {
+    c.tile = GROUND;
     return false;
   }
-  if (s.climbing) {
-    if (surface === AIRBORNE) s.lifted = true;
-    else if (s.lifted || surface !== s.from) {
-      s.climbing = false;
-      s.time = 0;
-    }
-    return s.climbing;
-  }
-  s.time = blocked ? s.time + dt : 0;
-  if (blocked && s.time >= delay && surface !== AIRBORNE) {
-    s.climbing = true;
-    s.from = surface;
-    s.lifted = false;
-  }
-  return s.climbing;
+  move.x = c.nx * length;
+  move.z = c.nz * length;
+  return true;
 }
 
 /**
  * Keeps a hop on the tile it is aimed at: undoes, one axis at a time, any part of the move from
- * (`fromX`, `fromZ`) that would take the body's centre off tile `onto` before it lands. A tall
- * climb hops for most of a second, long enough to cross a whole tile at walking speed and fall
- * off its far side, so without this, walking up a cliff could skip the tile it climbed. Returns
- * true when any axis was held.
+ * (`fromX`, `fromZ`) that would take the body's centre off tile `onto` before it lands, so a
+ * long hop (a fly-to onto a tall tile with a key held) cannot sail over the tile it is landing
+ * on. Returns true when any axis was held.
  */
 export function holdOnHop(s: ControllerState, fromX: number, fromZ: number, onto: number): boolean {
   let held = false;

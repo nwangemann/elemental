@@ -68,7 +68,7 @@ describe('gait', () => {
 
   it('raises both arms over the head in a V, shoulders up, while holding a compound', () => {
     const g = run(0, 1);
-    for (let i = 0; i < 60; i++) stepArms(g, true, 0, 1 / 60, P);
+    for (let i = 0; i < 60; i++) stepArms(g, true, 0, false, 1 / 60, P);
     expect(g.hold).toBeGreaterThan(0.99);
     const pose = poseOf(g, P, createPose());
     expect(pose.leftArm).toBeCloseTo(-P.holdRaise, 1);
@@ -79,7 +79,7 @@ describe('gait', () => {
 
   it('keeps held arms still while walking', () => {
     const g = run(P.walkSpeed, 1);
-    for (let i = 0; i < 120; i++) stepArms(g, true, 0, 1 / 60, P);
+    for (let i = 0; i < 120; i++) stepArms(g, true, 0, false, 1 / 60, P);
     const pose = poseOf(g, P, createPose());
     expect(Math.abs(pose.leftArm - pose.rightArm)).toBeLessThan(0.01);
   });
@@ -87,18 +87,18 @@ describe('gait', () => {
   it('throws the arms up and out within a short hop, and settles after', () => {
     const g = createGait();
     const hop = CONFIG_DEFAULTS.character.hopDuration;
-    for (let t = 0; t < hop / 2; t += 1 / 60) stepArms(g, false, 1, 1 / 60, P);
+    for (let t = 0; t < hop / 2; t += 1 / 60) stepArms(g, false, 1, false, 1 / 60, P);
     expect(g.air).toBeGreaterThan(0.9);
     const up = poseOf(g, P, createPose());
     expect(up.leftArm).toBeLessThan(-P.airRaise * 0.9);
     expect(up.leftArmOut).toBeGreaterThan(0);
-    for (let i = 0; i < 60; i++) stepArms(g, false, 0, 1 / 60, P);
+    for (let i = 0; i < 60; i++) stepArms(g, false, 0, false, 1 / 60, P);
     expect(g.air).toBeLessThan(0.01);
   });
 
   it('keeps holding through a hop', () => {
     const g = createGait();
-    for (let i = 0; i < 120; i++) stepArms(g, true, 1, 1 / 60, P);
+    for (let i = 0; i < 120; i++) stepArms(g, true, 1, false, 1 / 60, P);
     const pose = poseOf(g, P, createPose());
     expect(pose.leftArm).toBeCloseTo(-P.holdRaise, 1);
     expect(pose.leftArmOut).toBeCloseTo(P.holdOut, 1);
@@ -106,7 +106,39 @@ describe('gait', () => {
 
   it('lifts the arms only part way for a small hop', () => {
     const g = createGait();
-    for (let i = 0; i < 30; i++) stepArms(g, false, 0.4, 1 / 60, P);
+    for (let i = 0; i < 30; i++) stepArms(g, false, 0.4, false, 1 / 60, P);
     expect(g.air).toBeCloseTo(0.4, 2);
+  });
+
+  it('reaches up the wall hand over hand while climbing, feet stepping in place', () => {
+    const g = createGait();
+    const raised: number[] = [];
+    const gaps: number[] = [];
+    for (let i = 0; i < 90; i++) {
+      stepGait(g, CONFIG_DEFAULTS.character.climbSpeed, 1 / 60, P);
+      stepArms(g, false, 0, true, 1 / 60, P);
+      if (i < 30) continue;
+      const pose = poseOf(g, P, createPose());
+      raised.push(Math.max(pose.leftArm, pose.rightArm));
+      gaps.push(pose.leftArm - pose.rightArm);
+      expect(pose.leftFootForward).toBeCloseTo(0, 2);
+      // The hand goes up with the foot on its side.
+      if (pose.leftFootLift > 0.01) expect(pose.leftArm).toBeLessThan(pose.rightArm);
+    }
+    expect(g.climb).toBeGreaterThan(0.99);
+    // Both arms stay well up, and they alternate.
+    expect(Math.max(...raised)).toBeLessThan(-(P.climbRaise - P.climbReach) * 0.95);
+    expect(Math.max(...gaps)).toBeGreaterThan(P.climbReach);
+    expect(Math.min(...gaps)).toBeLessThan(-P.climbReach);
+  });
+
+  it('lets the hop over the lip and a held compound take the arms from the climb', () => {
+    const g = createGait();
+    for (let i = 0; i < 60; i++) stepArms(g, false, 0, true, 1 / 60, P);
+    for (let i = 0; i < 30; i++) stepArms(g, false, 1, false, 1 / 60, P);
+    expect(poseOf(g, P, createPose()).leftArm).toBeCloseTo(-P.airRaise, 1);
+    const h = createGait();
+    for (let i = 0; i < 120; i++) stepArms(h, true, 0, true, 1 / 60, P);
+    expect(poseOf(h, P, createPose()).leftArm).toBeCloseTo(-P.holdRaise, 1);
   });
 });

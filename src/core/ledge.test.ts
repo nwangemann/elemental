@@ -7,6 +7,7 @@ import {
   hopHeightAt,
   hopScale,
   isAirborne,
+  LEDGE_CLIMB,
   LEDGE_FALL,
   LEDGE_HOP,
   LEDGE_STAND,
@@ -204,5 +205,50 @@ describe('hopHeightAt', () => {
     expect(hopHeightAt(0, 0.2, 0, 0.1)).toBe(0);
     expect(hopHeightAt(0, 0.2, 1, 0.1)).toBeCloseTo(0.2);
     expect(hopHeightAt(0, 0.2, 0.5, 0.1)).toBeCloseTo(0.2);
+  });
+
+  it('climbs straight up a face at the climb speed, to no higher than its top', () => {
+    const s = createLedge(0, GROUND);
+    stepLedge(s, GROUND, 0, DT, P, 0, 1.2);
+    expect(s.mode).toBe(LEDGE_CLIMB);
+    expect(isAirborne(s)).toBe(true);
+    expect(airLift(s, P)).toBe(0);
+    for (let i = 1; i < 30; i++) stepLedge(s, GROUND, 0, DT, P, 0, 1.2);
+    expect(s.y).toBeCloseTo(P.climbSpeed * 0.5, 5);
+    for (let i = 0; i < 60; i++) stepLedge(s, GROUND, 0, DT, P, 0, 1.2);
+    expect(s.y).toBe(1.2);
+    expect(s.mode).toBe(LEDGE_CLIMB);
+  });
+
+  it('hops the rest once over the lip, and lands on the tile', () => {
+    const s = createLedge(0, GROUND);
+    for (let i = 0; i < 45; i++) stepLedge(s, GROUND, 0, DT, P, 0, 1.2);
+    const from = s.y;
+    stepLedge(s, 4, 1.2, DT, P, 0, 1.2);
+    expect(s.mode).toBe(LEDGE_HOP);
+    expect(s.hopApex).toBe(P.hopHeight);
+    expect(s.hopFrom).toBe(from);
+    run(s, 4, 1.2);
+    expect(standingOn(s)).toBe(4);
+    expect(s.y).toBe(1.2);
+  });
+
+  it('falls when the climb is let go, and climbs from a lower tile as from the ground', () => {
+    const s = createLedge(TOP, 3);
+    for (let i = 0; i < 20; i++) stepLedge(s, 3, TOP, DT, P, 0, 1.2);
+    expect(s.y).toBeGreaterThan(TOP + 0.4);
+    stepLedge(s, 3, TOP, DT, P);
+    expect(s.mode).toBe(LEDGE_FALL);
+    run(s, 3, TOP);
+    expect(standingOn(s)).toBe(3);
+    expect(s.y).toBe(TOP);
+  });
+
+  it('lands at once if the top has sunk to the feet by the time it is reached', () => {
+    const s = createLedge(0, GROUND);
+    for (let i = 0; i < 30; i++) stepLedge(s, GROUND, 0, DT, P, 0, 1.2);
+    stepLedge(s, 4, 0.5, DT, P, 0, 0.5);
+    expect(standingOn(s)).toBe(4);
+    expect(s.y).toBe(0.5);
   });
 });

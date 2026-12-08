@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- The figure climbs tall tiles instead of stopping at them: walk into a face too tall to hop and it goes straight up hand over hand, then hops over the top. Let go part way and it drops back down. A tap or a keyboard step now climbs anything in its way, so every tile can be reached from anywhere, the ground included, under any lens.
+
 ## 0.3.2 — 2026-12-01
 
 Tall tiles you can climb.

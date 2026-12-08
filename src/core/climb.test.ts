@@ -1,17 +1,28 @@
 import { describe, expect, it } from 'vitest';
 import { GROUND } from './boundary.ts';
+import { BOUNDARY, outerBounds, surfaceAt } from './boundary.ts';
 import {
-  AIRBORNE,
   blockCliffs,
-  createClimbPush,
+  cliffAt,
+  createClimb,
+  holdClimb,
   holdOnHop,
-  isCliff,
   pickSurface,
-  stepClimbPush,
+  startClimb,
+  type SurfaceHeight,
   type SurfaceHit,
 } from './climb.ts';
-import { createController } from './controller.ts';
+import { CONFIG_DEFAULTS } from './config.ts';
+import { createController, stepController } from './controller.ts';
 import { PITCH, TILES } from './layout.ts';
+import {
+  createLedge,
+  LEDGE_CLIMB,
+  LEDGE_FALL,
+  LEDGE_HOP,
+  LEDGE_STAND,
+  stepLedge,
+} from './ledge.ts';
 
 const tile = (n: number) => TILES[n - 1]!;
 const LIMIT = 0.45;
@@ -23,21 +34,14 @@ const heights =
   (n: number) =>
     n === GROUND ? 0 : n === tall ? h : REST;
 
-describe('isCliff', () => {
-  it('is a cliff only where the surface rises more than the limit', () => {
+describe('cliffAt', () => {
+  it('names the tile only where the surface rises more than the limit', () => {
     const be = tile(4);
-    expect(isCliff(be.x, be.z, REST, LIMIT, heights())).toBe(true);
-    expect(isCliff(be.x, be.z, 1, LIMIT, heights())).toBe(false);
-    expect(isCliff(tile(3).x, tile(3).z, REST, LIMIT, heights())).toBe(false);
+    expect(cliffAt(be.x, be.z, REST, LIMIT, heights())).toBe(4);
+    expect(cliffAt(be.x, be.z, 1, LIMIT, heights())).toBe(GROUND);
+    expect(cliffAt(tile(3).x, tile(3).z, REST, LIMIT, heights())).toBe(GROUND);
     // The ground is never a cliff, whatever is around.
-    expect(isCliff(tile(1).x - 2, tile(1).z, REST, LIMIT, heights())).toBe(false);
-  });
-
-  it("never counts the excepted tile (a walk's own target) as a cliff", () => {
-    const be = tile(4);
-    // From the ground beside a column 1.38 tall, far over the limit.
-    expect(isCliff(be.x, be.z, 0, LIMIT, heights(4, 1.38), 4)).toBe(false);
-    expect(isCliff(be.x, be.z, 0, LIMIT, heights(4, 1.38), 3)).toBe(true);
+    expect(cliffAt(tile(1).x - 2, tile(1).z, REST, LIMIT, heights())).toBe(GROUND);
   });
 });
 
@@ -84,17 +88,19 @@ describe('blockCliffs', () => {
     expect(blockCliffs(t, tile(4).x, tile(4).z, 1.2, LIMIT, PROBE, heights())).toBe(false);
   });
 
-  it('walks from the ground up onto a tall target tile, but stops at another tall one', () => {
+  it('records which cliff stopped each axis', () => {
     const be = tile(4);
     const fromZ = be.z - PITCH;
+    const hit = createClimb();
     const s = createController(be.x, fromZ);
     s.z += 0.7;
-    expect(blockCliffs(s, be.x, fromZ, 0, LIMIT, PROBE, heights(4, 1.38), 4)).toBe(false);
-    expect(s.z).toBeCloseTo(fromZ + 0.7);
-    const t = createController(be.x, fromZ);
-    t.z += 0.7;
-    expect(blockCliffs(t, be.x, fromZ, 0, LIMIT, PROBE, heights(4, 1.38), 12)).toBe(true);
-    expect(t.z).toBe(fromZ);
+    expect(blockCliffs(s, be.x, fromZ, 0, LIMIT, PROBE, heights(4, 1.38), hit)).toBe(true);
+    expect(s.z).toBe(fromZ);
+    expect(hit.hitZ).toBe(4);
+    expect(hit.hitX).toBe(GROUND);
+    s.x += 0.01;
+    expect(blockCliffs(s, be.x, fromZ, 0, LIMIT, PROBE, heights(4, 1.38), hit)).toBe(false);
+    expect(hit.hitZ).toBe(GROUND);
   });
 });
 
@@ -130,49 +136,143 @@ describe('pickSurface', () => {
   });
 });
 
-describe('stepClimbPush', () => {
-  const DT = 0.05;
-  const DELAY = 0.3;
+/** A climb state as `blockCliffs` leaves it after hitting these cliffs. */
+const hitting = (hitX: number, hitZ: number) => ({ ...createClimb(), hitX, hitZ });
 
-  it('climbs once walking has pushed into a cliff for the delay', () => {
-    const s = createClimbPush();
-    for (let i = 0; i < 5; i++) expect(stepClimbPush(s, true, true, GROUND, DT, DELAY)).toBe(false);
-    expect(stepClimbPush(s, true, true, GROUND, DT, DELAY)).toBe(true);
-    expect(s.from).toBe(GROUND);
+describe('startClimb and holdClimb', () => {
+  it('climbs a cliff the move faces within 60°, and slides along it otherwise', () => {
+    const c = hitting(4, GROUND);
+    expect(startClimb(c, 0.4, 0.9)).toBe(false);
+    expect(c.tile).toBe(GROUND);
+    expect(startClimb(c, -0.6, 0.6)).toBe(true);
+    expect(c).toMatchObject({ tile: 4, nx: -1, nz: 0 });
+    expect(startClimb(hitting(GROUND, GROUND), 1, 0)).toBe(false);
+    expect(startClimb(hitting(4, GROUND), 0, 0)).toBe(false);
   });
 
-  it('stays climbing through the hop and ends on the new tile', () => {
-    const s = createClimbPush();
-    for (let i = 0; i < 6; i++) stepClimbPush(s, true, true, GROUND, DT, DELAY);
-    // No longer blocked once climbing; still on the ground, then in the air.
-    expect(stepClimbPush(s, true, false, GROUND, DT, DELAY)).toBe(true);
-    expect(stepClimbPush(s, true, false, AIRBORNE, DT, DELAY)).toBe(true);
-    expect(stepClimbPush(s, true, false, 108, DT, DELAY)).toBe(false);
-    expect(s.time).toBe(0);
+  it('in an inside corner takes the cliff the move faces more', () => {
+    const c = hitting(4, 12);
+    expect(startClimb(c, 0.5, -0.8)).toBe(true);
+    expect(c).toMatchObject({ tile: 12, nx: 0, nz: -1 });
+    expect(startClimb(c, 0.8, -0.5)).toBe(true);
+    expect(c).toMatchObject({ tile: 4, nx: 1, nz: 0 });
   });
 
-  it('ends on landing, even back on the surface it climbed from', () => {
-    const s = createClimbPush();
-    for (let i = 0; i < 6; i++) stepClimbPush(s, true, true, GROUND, DT, DELAY);
-    stepClimbPush(s, true, false, AIRBORNE, DT, DELAY);
-    expect(stepClimbPush(s, true, false, GROUND, DT, DELAY)).toBe(false);
+  it('holds while the move faces the wall, turning it square to the face', () => {
+    const c = hitting(4, GROUND);
+    startClimb(c, 1, 0);
+    const move = { x: 0.6, z: 0.3 };
+    expect(holdClimb(c, move, true)).toBe(true);
+    expect(move.x).toBeCloseTo(Math.hypot(0.6, 0.3));
+    expect(move.z).toBeCloseTo(0);
   });
 
-  it('resets when walking lets go or the push stops meeting a cliff', () => {
-    const s = createClimbPush();
-    for (let i = 0; i < 4; i++) stepClimbPush(s, true, true, GROUND, DT, DELAY);
-    stepClimbPush(s, true, false, GROUND, DT, DELAY);
-    expect(s.time).toBe(0);
-    for (let i = 0; i < 6; i++) stepClimbPush(s, true, true, GROUND, DT, DELAY);
-    expect(s.climbing).toBe(true);
-    expect(stepClimbPush(s, false, false, GROUND, DT, DELAY)).toBe(false);
-    expect(s.time).toBe(0);
+  it('ends when the move lets go, turns away, or the body has left the wall', () => {
+    for (const [x, z, onWall] of [
+      [0, 0, true],
+      [-1, 0, true],
+      [0.3, 0.9, true],
+      [1, 0, false],
+    ] as const) {
+      const c = hitting(4, GROUND);
+      startClimb(c, 1, 0);
+      const move = { x, z };
+      expect(holdClimb(c, move, onWall)).toBe(false);
+      expect(c.tile).toBe(GROUND);
+      expect(move).toEqual({ x, z });
+    }
+    expect(holdClimb(createClimb(), { x: 1, z: 0 }, true)).toBe(false);
+  });
+});
+
+describe('climbing, as the scene steps it', () => {
+  const P = CONFIG_DEFAULTS.character;
+  const DT = 1 / 60;
+  const u = tile(92);
+  const TOP = 1.38;
+  const heightOf: SurfaceHeight = heights(92, TOP);
+  const BOUNDS = outerBounds(BOUNDARY.margin, P.radius);
+
+  /** One frame of the character's movement, in the order `scene/Character.tsx` runs it. */
+  function world(x: number, z: number) {
+    const body = createController(x, z);
+    const ledge = createLedge(0, surfaceAt(x, z));
+    const climb = createClimb();
+    const move = { x: 0, z: 0, slow: false };
+    return {
+      body,
+      ledge,
+      frame(ix: number, iz: number) {
+        move.x = ix;
+        move.z = iz;
+        let climbing = holdClimb(climb, move, ledge.mode === LEDGE_CLIMB);
+        const fromX = body.x;
+        const fromZ = body.z;
+        stepController(body, move, DT, P, BOUNDS);
+        const blocked = blockCliffs(
+          body,
+          fromX,
+          fromZ,
+          Math.max(ledge.y, heightOf(ledge.on)),
+          climbing ? P.hopStep : P.climbLimit,
+          P.radius - BOUNDARY.support,
+          heightOf,
+          climb,
+        );
+        if (blocked && !climbing && ledge.mode !== LEDGE_HOP) {
+          climbing = startClimb(climb, move.x, move.z);
+        }
+        if (ledge.mode === LEDGE_HOP && ledge.on !== GROUND)
+          holdOnHop(body, fromX, fromZ, ledge.on);
+        const support = surfaceAt(body.x, body.z);
+        const floor = heightOf(support);
+        stepLedge(ledge, support, floor, DT, P, floor - ledge.y, climbing ? heightOf(92) : -1);
+      },
+    };
+  }
+
+  it('walks from the ground up a sheer tile without a pause and ends standing on it', () => {
+    // On the ground below uranium, on the table's bottom edge; −z walks at it.
+    const w = world(u.x, u.z + 1.2);
+    const modes: number[] = [];
+    let last = 0;
+    let frames = 0;
+    for (; frames < 240 && !(w.ledge.mode === LEDGE_STAND && w.ledge.on === 92); frames++) {
+      w.frame(0, -1);
+      if (modes.at(-1) !== w.ledge.mode) modes.push(w.ledge.mode);
+      // On the wall the feet rise every frame: no halt.
+      if (w.ledge.mode === LEDGE_CLIMB) expect(w.ledge.y).toBeGreaterThan(last);
+      last = w.ledge.y;
+    }
+    expect(modes).toEqual([LEDGE_STAND, LEDGE_CLIMB, LEDGE_HOP, LEDGE_STAND]);
+    expect(w.ledge.y).toBeCloseTo(TOP);
+    expect(surfaceAt(w.body.x, w.body.z)).toBe(92);
+    // About a second for the climb and under two in all.
+    expect(frames * DT).toBeLessThan(2);
   });
 
-  it('with no delay climbs on the first blocked frame, never when unblocked', () => {
-    const s = createClimbPush();
-    expect(stepClimbPush(s, true, false, GROUND, DT, 0)).toBe(false);
-    expect(stepClimbPush(s, true, true, GROUND, DT, 0)).toBe(true);
+  it('drops back down when the climb is let go, and can catch the wall again', () => {
+    const w = world(u.x, u.z + 1.2);
+    for (let i = 0; i < 240 && w.ledge.y < 0.7; i++) w.frame(0, -1);
+    expect(w.ledge.mode).toBe(LEDGE_CLIMB);
+    w.frame(0, 0);
+    expect(w.ledge.mode).toBe(LEDGE_FALL);
+    w.frame(0, -1);
+    w.frame(0, -1);
+    expect(w.ledge.mode).toBe(LEDGE_CLIMB);
+    for (let i = 0; i < 5; i++) w.frame(0, 0);
+    for (let i = 0; i < 120 && w.ledge.mode !== LEDGE_STAND; i++) w.frame(0, 0);
+    expect(w.ledge.y).toBe(0);
+    expect(w.ledge.on).toBe(GROUND);
+  });
+
+  it('slides along the face when the walk only brushes it', () => {
+    const w = world(u.x - 0.3, u.z + 1.2);
+    for (let i = 0; i < 90; i++) {
+      w.frame(0.9, -0.4);
+      expect(w.ledge.mode).not.toBe(LEDGE_CLIMB);
+    }
+    expect(w.body.x).toBeGreaterThan(u.x + 0.5);
   });
 });
 

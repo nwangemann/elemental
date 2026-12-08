@@ -13,7 +13,7 @@ import { placeTapMarker, type TapMarker } from '../core/tapMarker.ts';
  * floating joystick), a long press or a second finger (a pinch) is not. The tap's ray picks the
  * first tile it meets at the height the tile is drawn (`pickSurface`, so a raised tile's top or
  * side picks that tile), or else the ground, and that point becomes the walk target; `core/steering.ts` snaps it to the tile
- * under it and the character's frame steers toward it (stopping at a cliff it cannot climb), and
+ * under it and the character's frame steers toward it (climbing any cliff on the way), and
  * the tap marker shows where it landed. Work happens per tap, not per frame.
  */
 export function TapToWalk({
