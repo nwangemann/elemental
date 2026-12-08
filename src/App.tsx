@@ -3,6 +3,7 @@ import type { PerfReport } from './scene/PerfProbe.tsx';
 import { BackToTable } from './ui/BackToTable.tsx';
 import { CombineKeys } from './ui/CombineKeys.tsx';
 import { KeyHelp } from './ui/KeyHelp.tsx';
+import { SoundToggle } from './ui/SoundToggle.tsx';
 import { SceneBoundary } from './ui/SceneBoundary.tsx';
 import { TileStatus } from './ui/TileStatus.tsx';
 import { useAppStore } from './state/store.ts';
@@ -80,6 +81,7 @@ export function App() {
         <Explorer />
       </Suspense>
       <KeyHelp />
+      <SoundToggle />
       <Suspense>
         <ElementList />
       </Suspense>

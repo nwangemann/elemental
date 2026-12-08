@@ -554,6 +554,7 @@ kbd {
 }
 
 .keys-open,
+.sound-open,
 .list-open {
   position: fixed;
   top: 6.75rem;
@@ -574,6 +575,26 @@ kbd {
 
 .list-open {
   top: 9.25rem;
+}
+
+.sound-open {
+  left: 6.6rem;
+}
+
+.sound-open[aria-pressed='true'] {
+  border-color: #79c0ff;
+}
+
+/* Narrow screens: under List, clear of the message that takes the scene's place without WebGL. */
+@media (width < 40rem) {
+  .sound-open {
+    top: 11.75rem;
+    left: 1.25rem;
+  }
+
+  .sound-open kbd {
+    display: none;
+  }
 }
 
 .lens-control {
@@ -862,6 +883,7 @@ kbd {
 }
 
 .keys-open:hover,
+.sound-open:hover,
 .list-open:hover {
   border-color: #6e7681;
 }
@@ -890,6 +912,7 @@ kbd {
 
 .explore-open:focus-visible,
 .keys-open:focus-visible,
+.sound-open:focus-visible,
 .list-open:focus-visible,
 .element-list button:focus-visible,
 .back-to-table:focus-visible,

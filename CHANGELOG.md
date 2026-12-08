@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Sound, off until you ask for it: a Sound button under the title and the M key switch it on, and the choice is remembered. It is made in the browser as it plays, so there are no audio files, and nothing audio is downloaded or started before the first switch-on.
+
 ## 0.4.0 — 2026-12-08
 
 A figure that moves like it means it.

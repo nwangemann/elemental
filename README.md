@@ -24,6 +24,7 @@ What each release added is in the [changelog](CHANGELOG.md).
 - Element panel: Enter or Space opens it and moves focus into it; Esc closes it. Arrow keys move between its tabs.
 - Explore: `⌘K` / `Ctrl K`, `/` or the Explore button. List: the List button.
 - Lenses: `H` height, `G` colour (Shift goes backward through the properties), `T` temperature, `Y` discovery year.
+- Sound: `M` or the **Sound** button switches it on or off. It is off to begin with, and the choice is remembered.
 - Combine: `C` or the panel's **Add to Combine** picks up one atom of the element underfoot (up to 5 elements and 24 atoms); `Backspace` drops the last one; Esc closes the card, then the tray, and keeps what you carry.
 - All keys: `?` or the Keys button.
 

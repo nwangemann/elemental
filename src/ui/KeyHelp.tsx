@@ -29,6 +29,7 @@ const KEY_GROUPS: readonly { title: string; rows: readonly [keys: string[], acti
         [['G', 'Shift G'], 'Tint the tiles by the next or previous property (colour lens)'],
         [['T'], 'Turn the temperature lens on (focuses its slider) or off'],
         [['Y'], 'Turn the discovery timeline on (focuses its slider) or off'],
+        [['M'], 'Turn sound on or off (off to begin with)'],
         [['?'], 'Show or hide this list'],
       ],
     },

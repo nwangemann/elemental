@@ -1,0 +1,94 @@
+import { expect, test, type Page } from '@playwright/test';
+
+const slow = (ms: number) => (process.env.CI ? ms * 4 : ms);
+
+/**
+ * Counts what the page does with WebAudio, since a test cannot hear it: contexts made,
+ * oscillators and noise sources created. A string, because this folder is checked without the
+ * DOM library.
+ */
+const PROBE = `
+  window.soundProbe = { contexts: [], oscillators: 0, noises: 0 };
+  const Real = window.AudioContext;
+  window.AudioContext = class extends Real {
+    constructor(options) {
+      super(options);
+      window.soundProbe.contexts.push(this);
+    }
+    createOscillator() {
+      window.soundProbe.oscillators++;
+      return super.createOscillator();
+    }
+    createBufferSource() {
+      window.soundProbe.noises++;
+      return super.createBufferSource();
+    }
+  };
+`;
+
+interface Probe {
+  contexts: number;
+  state: string | null;
+  oscillators: number;
+  noises: number;
+}
+
+const probe = (page: Page) =>
+  page.evaluate<Probe>(`({
+    contexts: window.soundProbe.contexts.length,
+    state: window.soundProbe.contexts[0]?.state ?? null,
+    oscillators: window.soundProbe.oscillators,
+    noises: window.soundProbe.noises,
+  })`);
+
+async function ready(page: Page, path = '/') {
+  await page.addInitScript(PROBE);
+  await page.goto(path);
+  await expect(page.locator('[data-tile]')).toHaveAttribute('data-tile', '1', {
+    timeout: slow(15_000),
+  });
+}
+
+test('sound is off to begin with: no audio context and no engine chunk', async ({ page }) => {
+  const scripts: string[] = [];
+  page.on('request', (r) => {
+    if (r.resourceType() === 'script') scripts.push(r.url());
+  });
+  await ready(page);
+  const button = page.getByRole('button', { name: /^Sound/ });
+  await expect(button).toHaveAttribute('aria-pressed', 'false');
+  await page.keyboard.down('ArrowRight');
+  await page.waitForTimeout(600);
+  await page.keyboard.up('ArrowRight');
+  expect((await probe(page)).contexts).toBe(0);
+  expect(scripts.filter((url) => /engine/.test(url))).toEqual([]);
+});
+
+test('M switches sound on with a chime, and the choice survives a reload', async ({ page }) => {
+  await ready(page);
+  const button = page.getByRole('button', { name: /^Sound/ });
+  await page.keyboard.press('m');
+  await expect(button).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('[data-sound]')).toHaveText('Sound on');
+  await expect.poll(async () => (await probe(page)).state).toBe('running');
+  // The chime of the tile underfoot confirms the switch.
+  await expect.poll(async () => (await probe(page)).oscillators).toBeGreaterThan(0);
+  expect((await probe(page)).contexts).toBe(1);
+
+  // A visit that starts with sound on makes no context until the first press.
+  await page.reload();
+  await expect(page.locator('[data-tile]')).toHaveAttribute('data-tile', '1', {
+    timeout: slow(15_000),
+  });
+  await expect(button).toHaveAttribute('aria-pressed', 'true');
+  expect((await probe(page)).contexts).toBe(0);
+  await page.keyboard.press('Shift');
+  await expect.poll(async () => (await probe(page)).state).toBe('running');
+
+  // Off again: the context is suspended, and the next visit starts silent.
+  await button.click();
+  await expect(button).toHaveAttribute('aria-pressed', 'false');
+  await expect.poll(async () => (await probe(page)).state).toBe('suspended');
+  await page.reload();
+  await expect(button).toHaveAttribute('aria-pressed', 'false');
+});

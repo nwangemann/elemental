@@ -42,6 +42,17 @@ export interface Flight {
 /** The element panel's tabs. */
 export type PanelTab = 'overview' | 'properties' | 'atom';
 
+/** Where the sound choice is kept between visits (ADR 22). */
+const SOUND_KEY = 'elemental:sound';
+
+function storedSound(): boolean {
+  try {
+    return localStorage.getItem(SOUND_KEY) === 'on';
+  } catch {
+    return false;
+  }
+}
+
 export interface AppState {
   /** The tile under the character, or null between tiles and off the table. */
   activeTile: ActiveTile | null;
@@ -84,6 +95,9 @@ export interface AppState {
   setLensTemperature: (temperature: number | null) => void;
   /** Sets the discovery lens's year (null = off, `ANTIQUITY` for the stop); later elements sink. */
   setLensYear: (year: number | null) => void;
+  /** Whether sound is on (ADR 22). Off until asked for; the choice is kept for the next visit. */
+  sound: boolean;
+  setSound: (sound: boolean) => void;
   /** Combine mode. Opening it the first time loads its chunk; closing keeps what is carried. */
   combine: CombineState;
   setCombineOpen: (open: boolean) => void;
@@ -146,6 +160,16 @@ export const useAppStore = create<AppState>()((set) => ({
   setLensTemperature: (temperature) =>
     set((s) => (s.lens.temperature === temperature ? s : { lens: { ...s.lens, temperature } })),
   setLensYear: (year) => set((s) => (s.lens.year === year ? s : { lens: { ...s.lens, year } })),
+  sound: storedSound(),
+  setSound: (sound) => {
+    try {
+      if (sound) localStorage.setItem(SOUND_KEY, 'on');
+      else localStorage.removeItem(SOUND_KEY);
+    } catch {
+      // Private browsing can refuse storage; the choice then lasts for this visit only.
+    }
+    set({ sound });
+  },
   combine: { open: false, carry: [], refused: null, pick: null, context: null },
   setCombineOpen: (open) =>
     set((s) => (s.combine.open === open ? s : { combine: { ...s.combine, open } })),

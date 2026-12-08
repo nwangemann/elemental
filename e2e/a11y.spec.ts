@@ -96,7 +96,7 @@ test('the Combine tray passes an accessibility audit, empty and carrying', async
 test('tab order runs from the title buttons to the table, then the panel', async ({ page }) => {
   await ready(page);
   const order: string[] = [];
-  for (let i = 0; i < 10; i++) {
+  for (let i = 0; i < 11; i++) {
     await page.keyboard.press('Tab');
     order.push(
       await page.evaluate(() => {
@@ -107,9 +107,10 @@ test('tab order runs from the title buttons to the table, then the panel', async
     );
   }
   // Four lens stops: the height and colour selects, the temperature and discovery toggles.
-  expect(order.slice(0, 8)).toEqual([
+  expect(order.slice(0, 9)).toEqual([
     expect.stringMatching(/^Explore/),
     expect.stringMatching(/^Keys/),
+    expect.stringMatching(/^Sound/),
     'List',
     'lens',
     'lens',
@@ -118,8 +119,8 @@ test('tab order runs from the title buttons to the table, then the panel', async
     'scene',
   ]);
   // After the table, focus moves into the open panel: Add to Combine, then its selected tab.
-  expect(order[8]).toMatch(/^Add to Combine/);
-  expect(order[9]).toBe('Overview');
+  expect(order[9]).toMatch(/^Add to Combine/);
+  expect(order[10]).toBe('Overview');
 });
 
 test('the element list reads the table as text and walks to a choice', async ({ page }) => {
