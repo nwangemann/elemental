@@ -86,3 +86,7 @@ Built (2026-12-08): the highlight came to 0.35 KB, half the estimate, since it r
 Family particles ([ADR 24](0024-family-particles.md)) are estimated at about 1.3 KB gzipped: 0.5 KB of pool and motion in `core`, 0.4 KB of presets on the themes and 0.4 KB in the scene. The total stands at 330.1 KB against the 330 KB ceiling, and the trim hunt for the candidate highlight, the same day, took what app code offered cheaply. The total ceiling rises to 332 KB for this phase and drops back to just above the measured total when it is built. The shell ceiling (76 KB) and the 450 KB budget are unchanged.
 
 Built (2026-12-08): particles came to 1.25 KB, as estimated. The total is 331.3 KB and the shell 73 KB. The ceiling drops to 331 KB, just above the measured total: the check rounds to a whole kilobyte, so it fails from 331.5 KB and about 0.2 KB is left. The next feature trims first or raises the ceiling on purpose.
+
+## Amendment (2026-12-08): room for hero overrides
+
+Hero overrides ([ADR 25](0025-hero-overrides.md)) are data on the themes: about 0.2 KB gzipped for the merge and its readers, and about 0.1 KB for each hero, of which some fifteen are planned, one at a time. The total stands at 331.3 KB against the 331 KB ceiling, with no cheap trim left on the list. The total ceiling rises to 332 KB for the series, so each hero does not need its own amendment. The shell ceiling (76 KB) and the 450 KB budget are unchanged.

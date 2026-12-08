@@ -1,0 +1,26 @@
+# 25. Hero overrides: single elements that wake into their own look
+
+- Status: accepted
+- Date: 2026-12-08
+
+## Context
+
+Family themes ([ADR 6](0006-family-themes.md)) give every element a look, and family particles ([ADR 24](0024-family-particles.md)) something to give off. A few elements are known by sight on their own: gold is not "a transition metal" to anyone walking across it. ADR 6 left room for hero overrides on the theme shape. The table's colours are also its legend: at rest, a tile's colour says which family it belongs to.
+
+## Decision
+
+- **A hero is a partial theme keyed by symbol**, in `core/themes.ts` beside the families (`HEROES`). It names only what differs: the colour the tile wakes into, the awake surface, the particle preset, the interface accent and a note. `themeFor(element)` merges it over the element's family theme; an element without an entry gets its family theme itself.
+- **At rest a hero looks like its family.** The resting colour stays the family colour, so the table remains a faithful family key and the legend needs no new entry. The hero shows as the tile wakes under the figure: the colour blends from the family's to the hero's, on the same path that already returns a lens-tinted tile to its theme.
+- **Everything reads the merged theme.** The tile's surface and glow colour, the particles and the panel's accent all come from `themeFor`, so the panel turns gold with the tile. The explorer's list keeps the family accent, since it is a key like the table.
+- **Heroes are added one at a time**, each tuned by eye. Gold is the first.
+
+Left out: per-material effects such as a liquid mirror for mercury or refraction for diamond, which need the dedicated showcase mesh ADR 6 describes; a legend or list of heroes; hero sounds.
+
+Alternatives: a hero colour at rest (breaks the family key, and under no lens gold would be the one odd tile in its block); a separate hero material or mesh (a draw call and a code path per hero, for what data on the shared material can show).
+
+## Consequences
+
+- No new draw call, mesh or per-frame work: a hero costs its entry, about 0.1 KB gzipped.
+- A hero's accent must pass the same contrast test as a family's; the unit tests check every entry.
+- Under a colour lens the waking hero tile leaves the lens ramp for its own colour, as every waking tile does for its family's.
+- ADR 3's total ceiling is 332 KB, sized for the series rather than for gold alone.

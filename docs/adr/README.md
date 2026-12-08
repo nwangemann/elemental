@@ -28,3 +28,4 @@ Each record states one decision, why it was made and what it costs. Later change
 | [22](0022-sound.md)                  | Sound: synthesised with WebAudio, muted by default, loaded on first unmute.                                                   |
 | [23](0023-element-reactions.md)      | Element reactions: three rules read from the data (lighter than air, denser than lead, no stable isotope).                    |
 | [24](0024-family-particles.md)       | Family particles: a burst when a tile wakes, one pooled mesh, presets as data on the themes.                                  |
+| [25](0025-hero-overrides.md)         | Hero overrides: single elements that wake into their own look, as partial themes.                                             |
