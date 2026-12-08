@@ -32,3 +32,7 @@ One particle system, in `src/core/particles.ts`, with a preset per family on its
 - Adding or retuning a family's particles means changing numbers in its theme; `?tune` scales the amount for every family at once.
 - ADR 3 is amended to make room in the bundle.
 - How the families read (different from each other at a walk, not distracting beside the panel) is judged by eye.
+- Built, particles are 1.25 KB of gzipped JavaScript in the scene chunk. ADR 3's ceiling stands at 331 KB, just above the measured total.
+- Frame work is unchanged (0.3 ms median, 0.5 ms p95 while walking) and the scene still idles at about 24 frames a second with a trickle running. Forming a compound while particles are in the air draws 15 calls, the limit ADR 20 set, so the next thing drawn in Combine has to share a call or the limit has to be argued again.
+- A particle keeps its family colour whatever the table shows. Under a colour lens and in a Combine context the tile underfoot wakes into its family look as before, so the particles match the tile they leave and stand out from its recoloured or dimmed neighbours.
+- The ten families were tuned from frame sheets taken in a headless browser on the GPU, with and without a colour lens and a context. Whether they read as different at a walk, whether the trickle distracts beside the panel and how they look on a phone have not been judged by a person.

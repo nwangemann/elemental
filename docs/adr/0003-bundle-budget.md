@@ -84,3 +84,5 @@ Built (2026-12-08): the highlight came to 0.35 KB, half the estimate, since it r
 ## Amendment (2026-12-08): room for family particles
 
 Family particles ([ADR 24](0024-family-particles.md)) are estimated at about 1.3 KB gzipped: 0.5 KB of pool and motion in `core`, 0.4 KB of presets on the themes and 0.4 KB in the scene. The total stands at 330.1 KB against the 330 KB ceiling, and the trim hunt for the candidate highlight, the same day, took what app code offered cheaply. The total ceiling rises to 332 KB for this phase and drops back to just above the measured total when it is built. The shell ceiling (76 KB) and the 450 KB budget are unchanged.
+
+Built (2026-12-08): particles came to 1.25 KB, as estimated. The total is 331.3 KB and the shell 73 KB. The ceiling drops to 331 KB, just above the measured total: the check rounds to a whole kilobyte, so it fails from 331.5 KB and about 0.2 KB is left. The next feature trims first or raises the ceiling on purpose.
