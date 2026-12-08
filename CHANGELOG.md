@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 0.4.0 — 2026-12-08
+
+A figure that moves like it means it.
+
 - The figure climbs tall tiles instead of stopping at them: walk into a face too tall to hop and it goes straight up hand over hand, then hops over the top. Let go part way and it drops back down. A tap or a keyboard step now climbs anything in its way, so every tile can be reached from anywhere, the ground included, under any lens.
 - Flying to an element is now a leap: from the explorer, a link or Show me, the figure jumps with its arms up, crosses the table in one arc and comes down with its arms out, instead of vanishing and reappearing. With reduced motion it still cuts straight there.
 - The figure balances: when a lens or a Combine context raises or lowers the tile it is standing on, it holds its arms out until the tile settles.
