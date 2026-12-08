@@ -24,3 +24,6 @@ Alternatives: a hero colour at rest (breaks the family key, and under no lens go
 - A hero's accent must pass the same contrast test as a family's; the unit tests check every entry.
 - Under a colour lens the waking hero tile leaves the lens ramp for its own colour, as every waking tile does for its family's.
 - ADR 3's total ceiling is 332 KB, sized for the series rather than for gold alone.
+- Built (2026-12-08): the merge, its readers and gold's entry came to 0.12 KB gzipped. Frame work while walking is unchanged (0.3 ms median, 0.4 ms p95) and so are the draw calls (11, or 12 with a particle in the air).
+- Gold's particles are paler than the tile (`#fff1b8` on `#ffc530`): in the tile's own colour they were lost against it. A hero whose wake colour is bright needs the same.
+- Under a colour lens whose ramp passes near the hero's colour (density puts the heavy metals in yellow) the hero stands out less; the particles and the panel still mark it.
