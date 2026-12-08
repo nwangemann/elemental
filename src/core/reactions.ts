@@ -1,0 +1,147 @@
+import { GROUND } from './boundary.ts';
+import { ELEMENTS, type Element } from './elements/index.ts';
+import { standingOn, startHopInPlace, type LedgeState } from './ledge.ts';
+
+/**
+ * Element reactions (ADR 23): what a few tiles do to the figure, read from the element data.
+ *
+ * - **Float:** a gas lighter than air. Walking onto it, the figure drifts up in a slow hop.
+ * - **Stomp:** denser than lead. Walking onto it, the figure does a quick hop that lands heavy.
+ * - **Tick:** no stable isotope. A burst of ticks that thins out, each a tiny shiver.
+ *
+ * Arriving by a landing (a hop from the ground, a leap, a drop) plays no extra hop; every landing
+ * on a tile is lighter or heavier by `landingWeight` instead. Pure and allocation-free per frame.
+ */
+
+/**
+ * Dry air at 0 °C and 1 atm, g/cm³ (ideal gas, 28.96 g/mol): the conditions the gas densities in
+ * the data are given at.
+ */
+export const AIR_DENSITY = 0.001292;
+/** Reactions weaker than this change a landing's weight but start no hop. */
+export const REACTION_MIN = 0.1;
+
+export interface Reaction {
+  /** Each 0–1; 0 is none. */
+  float: number;
+  stomp: number;
+  tick: number;
+}
+
+type Reacting = Pick<Element, 'number' | 'density' | 'standardState'>;
+
+const LEAD = ELEMENTS[81]!.density!;
+const DENSEST = Math.max(...ELEMENTS.map((e) => e.density ?? 0));
+
+/** An element's reactions: float by buoyancy in air, stomp from lead (0) to the densest (1). */
+export function reactionOf(e: Reacting): Reaction {
+  const d = e.density;
+  return {
+    float: d !== null && e.standardState === 'gas' && d < AIR_DENSITY ? 1 - d / AIR_DENSITY : 0,
+    stomp: d !== null && d > LEAD ? (d - LEAD) / (DENSEST - LEAD) : 0,
+    tick: e.number === 43 || e.number === 61 || e.number >= 84 ? 1 : 0,
+  };
+}
+
+const NONE: Reaction = { float: 0, stomp: 0, tick: 0 };
+const REACTIONS: readonly Reaction[] = ELEMENTS.map(reactionOf);
+
+/** The reactions of tile `tile` (an atomic number); none for the ground. */
+export function reactionAt(tile: number): Reaction {
+  return REACTIONS[tile - 1] ?? NONE;
+}
+
+export interface ReactionParams {
+  /** Float hop at full strength: apex, units, and length, s; and how much softer a landing is. */
+  floatHeight: number;
+  floatTime: number;
+  floatSoft: number;
+  /** Stomp hop: apex and length; and how much heavier a landing is at full strength. */
+  stompHeight: number;
+  stompTime: number;
+  stompWeight: number;
+  /** Ticks in a burst, the first gap, s, the growth of each gap, and the squash of a shiver. */
+  tickCount: number;
+  tickGap: number;
+  tickGrow: number;
+  tickShiver: number;
+}
+
+/** How much a landing on a tile with reaction `r` squashes and sounds, against 1 for a plain one. */
+export function landingWeight(r: Reaction, p: ReactionParams): number {
+  return 1 + p.stompWeight * r.stomp - p.floatSoft * r.float;
+}
+
+export const REACT_FLOAT = 1;
+export const REACT_STOMP = 2;
+
+export interface ReactState {
+  /** The tile last arrived on, or `GROUND`. */
+  on: number;
+  /** Ticks still to come in the burst, and seconds until the next. */
+  ticks: number;
+  wait: number;
+  /** What this frame brought: a hop that began (`REACT_FLOAT`, `REACT_STOMP`, else 0) … */
+  began: number;
+  /** … its strength, the weight of a landing (0 when there was none), and whether a tick fell. */
+  strength: number;
+  weight: number;
+  ticked: boolean;
+}
+
+export function createReact(on: number): ReactState {
+  return { on, ticks: 0, wait: 0, began: 0, strength: 0, weight: 0, ticked: false };
+}
+
+/** The gap before tick `k` (0 first) of a burst on `tile`: growing, and uneven like a counter. */
+export function tickGap(k: number, tile: number, p: ReactionParams): number {
+  const uneven = 0.6 + 0.8 * ((k * 0.618 + tile * 0.37) % 1);
+  return p.tickGap * p.tickGrow ** k * uneven;
+}
+
+/**
+ * Advances the reactions by one frame, after `stepLedge`. `landed` says the body came down this
+ * frame; `motion` is false with reduced motion, which keeps the weights and the ticks' timing but
+ * starts no hop and no shiver. It starts hops and shivers on `ledge` and leaves what happened in
+ * `began`, `strength`, `weight` and `ticked` for the caller (sound).
+ */
+export function stepReact(
+  s: ReactState,
+  ledge: LedgeState,
+  landed: boolean,
+  motion: boolean,
+  dt: number,
+  p: ReactionParams,
+): void {
+  const on = standingOn(ledge);
+  const r = reactionAt(on);
+  s.began = 0;
+  s.ticked = false;
+  s.weight = landed && on !== GROUND ? landingWeight(r, p) : 0;
+  if (s.weight > 0) ledge.squash *= s.weight;
+  if (on !== s.on) {
+    s.on = on;
+    s.ticks = r.tick > 0 ? p.tickCount : 0;
+    s.wait = tickGap(0, on, p);
+    if (!landed && motion) {
+      if (r.float >= REACTION_MIN) {
+        s.began = REACT_FLOAT;
+        s.strength = r.float;
+        startHopInPlace(ledge, p.floatHeight * r.float, p.floatTime * (0.5 + 0.5 * r.float));
+      } else if (r.stomp >= REACTION_MIN) {
+        s.began = REACT_STOMP;
+        s.strength = r.stomp;
+        startHopInPlace(ledge, p.stompHeight, p.stompTime);
+      }
+    }
+  }
+  if (s.ticks > 0) {
+    s.wait -= dt;
+    if (s.wait <= 0) {
+      s.ticked = true;
+      s.ticks -= 1;
+      s.wait += tickGap(p.tickCount - s.ticks, on, p);
+      if (motion) ledge.squash = Math.max(ledge.squash, p.tickShiver);
+    }
+  }
+}

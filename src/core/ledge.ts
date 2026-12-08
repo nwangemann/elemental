@@ -30,7 +30,10 @@ import { damp } from './damp.ts';
  * Which steps are cliffs is not decided here: `core/climb.ts` stops walking at one before the
  * body gets over it.
  *
- * Landing from either squashes the body a little, recovering over a moment.
+ * - **Hop on the spot:** an element's reaction (`core/reactions.ts`) is a hop that starts and ends
+ *   on the same tile (`startHopInPlace`). Walking off mid-hop drops onto whatever is next.
+ *
+ * Landing from any of these squashes the body a little, recovering over a moment.
  */
 
 export const LEDGE_STAND = 0;
@@ -78,6 +81,8 @@ export interface LedgeState {
   hopLength: number;
   /** Current landing squash, 0 at rest. */
   squash: number;
+  /** True during a hop on the spot (an element's reaction): the body still counts as on its tile. */
+  inPlace: boolean;
 }
 
 /** Below this, a drop is just the stand smoothing (so a body on the ground never "falls" 0). */
@@ -94,6 +99,7 @@ export function createLedge(y: number, on: number): LedgeState {
     hopApex: 0,
     hopLength: 0,
     squash: 0,
+    inPlace: false,
   };
 }
 
@@ -109,6 +115,7 @@ export function hopScale(step: number, p: LedgeParams): number {
  */
 export function startLeapHop(s: LedgeState, onto: number, apex: number, length: number): void {
   s.mode = LEDGE_HOP;
+  s.inPlace = false;
   s.on = onto;
   s.hopTime = 0;
   s.hopFrom = s.y;
@@ -117,7 +124,18 @@ export function startLeapHop(s: LedgeState, onto: number, apex: number, length: 
   s.vy = 0;
 }
 
+/**
+ * Starts a hop on the spot, on the tile the body stands on (`core/reactions.ts`). Until it lands
+ * or the body moves off, the body still counts as standing there (`standingOn`), so the tile
+ * stays awake under it.
+ */
+export function startHopInPlace(s: LedgeState, apex: number, length: number): void {
+  startLeapHop(s, s.on, apex, length);
+  s.inPlace = true;
+}
+
 function startFall(s: LedgeState, onto: number): void {
+  s.inPlace = false;
   s.mode = LEDGE_FALL;
   s.on = onto;
   s.vy = 0;
@@ -130,6 +148,7 @@ function startHop(s: LedgeState, onto: number, floor: number, p: LedgeParams): v
 
 function land(s: LedgeState, floor: number, p: LedgeParams): void {
   s.mode = LEDGE_STAND;
+  s.inPlace = false;
   s.y = floor;
   s.vy = 0;
   s.squash = p.landSquash;
@@ -212,7 +231,9 @@ export function stepLedge(
   }
 
   if (s.mode === LEDGE_HOP) {
-    if (support !== s.on && (support === GROUND || floor < s.y)) {
+    // A hop on the spot that walks off its tile becomes an ordinary hop up or a fall.
+    if (s.inPlace && support !== s.on && floor > s.y) startHop(s, support, floor, p);
+    if (support !== s.on && (s.inPlace || support === GROUND || floor < s.y)) {
       // Moved off before landing, onto something lower: fall from wherever the arc had got to.
       startFall(s, support);
       fallStep(s, floor, dt, p);
@@ -244,7 +265,10 @@ export function isAirborne(s: LedgeState): boolean {
   return s.mode !== LEDGE_STAND;
 }
 
-/** The tile the body stands on top of, or `GROUND` while on the ground, falling, hopping or climbing. */
+/**
+ * The tile the body stands on top of (or hops on the spot over), or `GROUND` while on the ground,
+ * falling, hopping onto something or climbing.
+ */
 export function standingOn(s: LedgeState): number {
-  return s.mode === LEDGE_STAND ? s.on : GROUND;
+  return s.mode === LEDGE_STAND || s.inPlace ? s.on : GROUND;
 }

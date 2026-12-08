@@ -217,6 +217,24 @@ export const CONFIG_DEFAULTS = {
     stepGain: 0.35,
     chimeRing: 1,
   },
+  reactions: {
+    /**
+     * Element reactions (`core/reactions.ts`, ADR 23). Float: the hop's apex, units, and length,
+     * s, at full strength, and how much softer a landing on such a tile is.
+     */
+    floatHeight: 0.28,
+    floatTime: 0.7,
+    floatSoft: 0.7,
+    /** Stomp: the hop's apex and length, and how much heavier a landing is at full strength. */
+    stompHeight: 0.07,
+    stompTime: 0.2,
+    stompWeight: 1.5,
+    /** Ticks: how many, the first gap, s, how much each gap grows, and the shiver per tick. */
+    tickCount: 9,
+    tickGap: 0.07,
+    tickGrow: 1.35,
+    tickShiver: 0.03,
+  },
   combine: {
     /** Carried atoms' orbs (`core/orbs.ts`): radius, and where the stacks float. */
     orbRadius: 0.05,
@@ -397,6 +415,18 @@ export const CONFIG_RANGES: { [G in ConfigGroup]: { [K in keyof Config[G]]: Rang
     chimeGain: { min: 0, max: 1, step: 0.01 },
     stepGain: { min: 0, max: 1, step: 0.01 },
     chimeRing: { min: 0.2, max: 3, step: 0.05 },
+  },
+  reactions: {
+    floatHeight: { min: 0, max: 1, step: 0.01 },
+    floatTime: { min: 0.1, max: 2, step: 0.05 },
+    floatSoft: { min: 0, max: 1, step: 0.05 },
+    stompHeight: { min: 0, max: 0.3, step: 0.005 },
+    stompTime: { min: 0.05, max: 0.6, step: 0.01 },
+    stompWeight: { min: 0, max: 4, step: 0.1 },
+    tickCount: { min: 0, max: 30, step: 1 },
+    tickGap: { min: 0.02, max: 0.5, step: 0.01 },
+    tickGrow: { min: 1, max: 2, step: 0.05 },
+    tickShiver: { min: 0, max: 0.15, step: 0.005 },
   },
   combine: {
     orbRadius: { min: 0.02, max: 0.15, step: 0.005 },

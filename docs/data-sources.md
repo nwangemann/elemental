@@ -47,6 +47,15 @@ Three of combine mode's contexts carry each element's share by mass, transcribed
 
 The body and crust figures were read from the Wikipedia tables, which cite the books; the books themselves were not checked. The body table's fraction-of-mass column averages several uncited references, so only its kilogram column, cited to Emsley, is used.
 
+## Element reactions
+
+Element reactions ([ADR 23](adr/0023-element-reactions.md)) add no data; they read `density` and `standardState` from the element data above and use two reference values, both in `src/core/reactions.ts`:
+
+- **Density of air: 0.001292 g/cm³.** Dry air at 0 °C and 1 atm, the conditions PubChem's gas densities are given at, worked out from the ideal gas law with a mean molar mass of 28.96 g/mol. A gas below it floats: hydrogen, helium, neon, and nitrogen by a hair.
+- **No stable isotope: atomic number 43, 61, or 84 and above.** Technetium, promethium, and polonium onward have no stable isotope; this is textbook knowledge and no page was fetched for it. Bismuth-209 does decay, with a half-life near 2 × 10¹⁹ years, and is counted as stable here, as it is in everyday use.
+
+"Denser than lead" compares against lead's own density in the element data, so it needs no outside value.
+
 ## Units
 
 Melting and boiling points in kelvin, as normally quoted (1 atm; the temperature lens, ADR 18, corrects helium, whose melting point is at about 25 atm, and treats arsenic's boiling point below its melting point as sublimation); density in g/cm³ for every state; atomic radius in picometres (van der Waals); ionization energy and electron affinity in eV; electronegativity on the Pauling scale. Unknown values are `null`.
