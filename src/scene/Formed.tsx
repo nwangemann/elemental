@@ -28,6 +28,7 @@ import {
   formSticks,
   growDelays,
   crystalBonds,
+  inAngstrom,
   stepFormClock,
   stickCount,
   type FormClock,
@@ -41,10 +42,10 @@ import { useAppStore } from '../state/store.ts';
 import { orbColour, prefersReducedMotion } from './orbLook.ts';
 
 const MAX_DT = 0.1;
-const MOLECULES: Readonly<Record<string, FormShape>> = molecules;
+const MOLECULES: Readonly<Record<string, FormShape>> = inAngstrom(molecules);
 // Crystals ship bond rules, not bonds (smaller); their bonds are found once, here.
 const CRYSTALS: Readonly<Record<string, FormShape>> = Object.fromEntries(
-  Object.entries(crystals).map(([id, c]) => [id, { ...c, bonds: crystalBonds(c) }]),
+  Object.entries(inAngstrom(crystals)).map(([id, c]) => [id, { ...c, bonds: crystalBonds(c) }]),
 );
 const SHAPES = [...Object.values(MOLECULES), ...Object.values(CRYSTALS)];
 const MAX_ATOMS = Math.max(...SHAPES.map((s) => s.elements.length));

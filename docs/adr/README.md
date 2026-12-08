@@ -26,3 +26,4 @@ Each record states one decision, why it was made and what it costs. Later change
 | [20](0020-combine-mode.md)           | Combine mode: curated compounds, carried atoms and a lazy chunk.                                                              |
 | [21](0021-pages-deploy.md)           | Deploying releases to GitHub Pages.                                                                                           |
 | [22](0022-sound.md)                  | Sound: synthesised with WebAudio, muted by default, loaded on first unmute.                                                   |
+| [23](0023-element-reactions.md)      | Element reactions: three rules read from the data (lighter than air, denser than lead, no stable isotope).                    |

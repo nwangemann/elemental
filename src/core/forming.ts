@@ -20,6 +20,18 @@ const distance = (xyz: readonly number[], i: number, j: number) =>
     xyz[i * 3 + 2]! - xyz[j * 3 + 2]!,
   );
 
+/**
+ * `compound-shapes.json` stores coordinates as whole hundredths of an ångström, which is smaller
+ * to ship (ADR 3). This gives a table of shapes back in ångström, once, as the file loads.
+ */
+export function inAngstrom<T extends { readonly xyz: readonly number[] }>(
+  shapes: Readonly<Record<string, T>>,
+): Record<string, T> {
+  return Object.fromEntries(
+    Object.entries(shapes).map(([id, s]) => [id, { ...s, xyz: s.xyz.map((v) => v / 100) }]),
+  );
+}
+
 /** The `pairs` key for two elements, in either order: "Cl Na". */
 export function pairKey(a: string, b: string): string {
   return a < b ? `${a} ${b}` : `${b} ${a}`;

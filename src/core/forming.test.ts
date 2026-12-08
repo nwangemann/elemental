@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { COMPOUNDS } from './compounds/index.ts';
-import shapes from '../data/compound-shapes.json' with { type: 'json' };
+import stored from '../data/compound-shapes.json' with { type: 'json' };
 import {
   arcPhase,
   arcPoints,
@@ -18,8 +18,14 @@ import {
   type FormParams,
   type FormShape,
   crystalBonds,
+  inAngstrom,
   pairKey,
 } from './forming.ts';
+
+const shapes = {
+  molecules: inAngstrom(stored.molecules),
+  crystals: inAngstrom(stored.crystals),
+};
 
 const P: FormParams = {
   formLift: 1,
@@ -34,10 +40,10 @@ const P: FormParams = {
 };
 
 const byId = (id: string) => COMPOUNDS.find((c) => c.id === id)!;
-const WATER: FormShape = shapes.molecules.water;
+const WATER: FormShape = shapes.molecules.water!;
 const SALT: FormShape = {
-  ...shapes.crystals['table-salt'],
-  bonds: crystalBonds(shapes.crystals['table-salt']),
+  ...shapes.crystals['table-salt']!,
+  bonds: crystalBonds(shapes.crystals['table-salt']!),
 };
 
 describe('crystalBonds', () => {
@@ -221,7 +227,7 @@ describe('formAtoms', () => {
 
 describe('formSticks', () => {
   it('draws one stick per bond order, side by side', () => {
-    const co2: FormShape = shapes.molecules['carbon-dioxide'];
+    const co2: FormShape = shapes.molecules['carbon-dioxide']!;
     expect(stickCount(co2)).toBe(4);
     const pos = new Float32Array(co2.xyz);
     const ends = new Float32Array(4 * 6);

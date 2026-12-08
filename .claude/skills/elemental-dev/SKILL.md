@@ -38,9 +38,9 @@ With `?tune` the dev server shows a leva panel over `CONFIG`; it never exists in
 
 - `npm run data` hits PubChem and Wikidata live. Run it only when refreshing data; tests use the fixtures in `src/core/elements/__fixtures__/`.
 - Tile labels draw from a committed atlas (`src/assets/label-atlas.*`). A label character the atlas lacks fails `npm test`; run `npm run atlas` (about 5 s, launches Playwright's Chromium) and commit both files.
-- `npm run check` ends with `size:check`, which builds the app (about a second) and fails above its ceilings (shell 76 KB, total 330 KB of gzipped JS; raised for sound, ADR 0003).
+- `npm run check` ends with `size:check`, which builds the app (about a second) and fails above its ceilings (shell 76 KB, total 331 KB of gzipped JS; raised for element reactions, ADR 0003).
 - In a hidden pane, lens eases (0.4 s) take seconds to finish, so a screenshot right after a hash change shows the old state. Wait about 8 s before judging a lens visually.
-- `src/data/elements.json` and `compounds.json` are stored by column (ADR 3). Read them through `ELEMENTS` and `COMPOUNDS` (which decode with `fromColumns`), never by importing the JSON; `compound-shapes.json` crystals hold bond rules, so take bonds from `crystalBonds`.
+- `src/data/elements.json` and `compounds.json` are stored by column (ADR 3). Read them through `ELEMENTS` and `COMPOUNDS` (which decode with `fromColumns`), never by importing the JSON; `compound-shapes.json` crystals hold bond rules, so take bonds from `crystalBonds`, and its coordinates are whole hundredths of an ångström, so read them through `inAngstrom`.
 - `dev/plan.md` is long (over 70 KB). Read its "Next" line and `grep -n` the current phase rather than printing the whole file.
 - Drive walking from the page console with `KeyboardEvent`s dispatched on `window` (keydown by `code`, wait, keyup); clicking the canvas is a tap-to-walk.
 - To set up a Combine carry quickly: in the page console, import `src/state/store.ts` at the URL the app loaded (as for `config.ts`) and call `useAppStore.getState().setCarry(['H','H','O'])` after `setCombineOpen(true)`. In e2e, set `location.hash = '#/Cl'` to fly to a tile: the store survives, so press `c` there (see the forming perf test). Forming's clock caps each frame at 0.1 s, so in a hidden pane a lattice takes many seconds to finish growing.

@@ -154,7 +154,18 @@ const shapes = buildShapes(
   cells,
   lattices,
 );
-await writeFile(SHAPES_OUT, `${JSON.stringify(shapes)}\n`);
+// Coordinates ship as whole hundredths of an ångström (`inAngstrom` in core/forming.ts reads them).
+const packed = <T extends { xyz: number[] }>(table: Record<string, T>) =>
+  Object.fromEntries(
+    Object.entries(table).map(([id, s]) => [
+      id,
+      { ...s, xyz: s.xyz.map((v) => Math.round(v * 100)) },
+    ]),
+  );
+await writeFile(
+  SHAPES_OUT,
+  `${JSON.stringify({ ...shapes, molecules: packed(shapes.molecules), crystals: packed(shapes.crystals) })}\n`,
+);
 console.log(
   `Wrote ${Object.keys(shapes.molecules).length} molecules and ${Object.keys(shapes.crystals).length} crystals to src/data/compound-shapes.json`,
 );

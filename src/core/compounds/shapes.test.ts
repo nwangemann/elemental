@@ -1,4 +1,4 @@
-import { crystalBonds } from '../forming.ts';
+import { crystalBonds, inAngstrom } from '../forming.ts';
 import { describe, expect, it } from 'vitest';
 import cellsFixture from './__fixtures__/cod-cells.json' with { type: 'json' };
 import shapesFixture from './__fixtures__/pubchem-shapes.json' with { type: 'json' };
@@ -23,7 +23,12 @@ const FIXTURE = shapesFixture as {
   cpk: Record<string, string>;
   conformers: Record<string, PubChemConformer>;
 };
-const SHAPES = shapesData as unknown as CompoundShapes;
+const STORED = shapesData as unknown as CompoundShapes;
+const SHAPES: CompoundShapes = {
+  ...STORED,
+  molecules: inAngstrom(STORED.molecules),
+  crystals: inAngstrom(STORED.crystals),
+};
 const CELLS = cellsFixture as unknown as Record<string, Cif>;
 const LATTICES: Record<string, LatticeSpec> = Object.fromEntries(
   COMPOUND_SOURCES.flatMap((c) => (c.lattice ? [[c.id, c.lattice]] : [])),

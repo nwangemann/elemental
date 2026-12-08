@@ -59,3 +59,11 @@ The rest of that phase (balancing on a moving tile, idle acts) brought the total
 Sound (ADR 22) is estimated at about 2.5 KB gzipped: 1 KB of pitch and timbre maths, 1 KB of engine and 0.5 KB for the mute control and its stored flag. The engine and the maths load in their own lazy chunk the first time sound is switched on; only the control is in the shell. The total is 326.7 KB against the 327 KB ceiling, and the one cheap trim left (integer coordinates in the compound shapes, about 0.3 KB) would not cover it, so the total ceiling rises to 330 KB for this phase and drops back to just above the measured total when it is built. The shell ceiling (76 KB) and the 450 KB budget are unchanged.
 
 Built (2026-12-08): sound came to 2.6 KB, 1.8 KB of it in the lazy `engine` chunk. The total is 329.3 KB and the shell 73 KB. The ceiling stays at 330 KB, which is now just above the measured total; the next feature trims first or raises it on purpose. Integer coordinates in the compound shapes (about 0.3 KB) are still the next cheap trim.
+
+## Amendment (2026-12-08): integer shape coordinates, room for reactions
+
+Element reactions (ADR 23) are estimated at about 1.2 KB gzipped: 0.5 KB of rules and timing in `core`, 0.3 KB in the scene and 0.4 KB of sounds in the engine's lazy chunk. The total stood at 329.3 KB against the 330 KB ceiling.
+
+The last cheap trim was taken first. `compound-shapes.json` now stores each coordinate as a whole number of hundredths of an ångström instead of a decimal (`-281`, not `-2.81`); `inAngstrom` (`core/forming.ts`) divides them back as the forming chunk loads, giving the same values as before. Shapes 5.0 → 4.7 KB, total 329.1 KB.
+
+That does not cover the phase, so the total ceiling rises to 331 KB and drops back to just above the measured total when the phase is built. The shell ceiling (76 KB) and the 450 KB budget are unchanged. No cheap trim is left on the list; the next one has to be looked for.
