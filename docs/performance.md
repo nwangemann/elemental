@@ -7,7 +7,7 @@ Budgets and how to measure them. The decisions behind them are in [ADR 3](adr/00
 | What                                   | Budget                  | Enforced by     |
 | -------------------------------------- | ----------------------- | --------------- |
 | Shell JavaScript (gzipped)             | 100 KB (ceiling 76 KB)  | `npm run check` |
-| All JavaScript (gzipped)               | 450 KB (ceiling 330 KB) | `npm run check` |
+| All JavaScript (gzipped)               | 450 KB (ceiling 332 KB) | `npm run check` |
 | Time to first move, fast connection    | 2 s                     | `npm run perf`  |
 | Frame work while walking, p95          | 8 ms                    | `npm run perf`  |
 | Frame rate on an integrated-GPU laptop | 60 fps                  | manual check    |
@@ -30,7 +30,7 @@ Budgets and how to measure them. The decisions behind them are in [ADR 3](adr/00
 - Forming (8 s walk headless, production build, calcium carbonate forming): 0.4 ms median, 0.5 ms p95; 14 draw calls while the model and the table arcs show (ADR 20 allows 15). The forming animation and the arcs keep frames coming for about 3 s; after that the model turns at the idle frame rate.
 - Character motion (2026-12-08: climbing, the fly-to leap, balancing, idle acts): frame work while walking unchanged at 0.3 ms median, 0.4–0.5 ms p95, 11 draw calls. All of it is arithmetic on the one figure; it adds no draw calls.
 - Idle: 23 fps headless, 21 fps in a 120 Hz browser pane (was the display rate).
-- JavaScript: 73 KB shell, 330 KB total (ceilings 76 and 330 KB; measured 2026-12-08, after combine's candidate highlight, ADR 0003). Plus the 32 KB label atlas image, fetched with the scene.
+- JavaScript: 73 KB shell, 330 KB total (ceilings 76 and 332 KB; measured 2026-12-08, after combine's candidate highlight, ADR 0003). Plus the 32 KB label atlas image, fetched with the scene.
 - Combine's candidate highlight (2026-12-08): frame work unchanged at 0.3 ms median, 0.4 ms p95 while walking and 0.4 ms, 0.5 ms p95 while forming; 11 draw calls, 14 while a compound is formed. The glow is written into the per-tile surface values a waking tile already uses, for all 118 tiles only while it eases (a quarter of a second after the carry changes), so it adds no draw call, attribute or shader work.
 - Element reactions (2026-12-08): frame work while walking unchanged at 0.3 ms median, 0.4–0.5 ms p95, 11 draw calls. A reaction is one more function call per frame on the one figure and draws nothing new.
 - Sound (2026-12-08): frame work while walking unchanged at 0.3 ms median, 0.5 ms p95, 11 draw calls, measured with sound off as shipped; switched on, the scene's extra work is one function call per footfall. In headless Chromium a chime plus a few footsteps peak at 0.23 of full scale at the output.

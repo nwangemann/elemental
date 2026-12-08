@@ -38,7 +38,7 @@ With `?tune` the dev server shows a leva panel over `CONFIG`; it never exists in
 
 - `npm run data` hits PubChem and Wikidata live. Run it only when refreshing data; tests use the fixtures in `src/core/elements/__fixtures__/`.
 - Tile labels draw from a committed atlas (`src/assets/label-atlas.*`). A label character the atlas lacks fails `npm test`; run `npm run atlas` (about 5 s, launches Playwright's Chromium) and commit both files.
-- `npm run check` ends with `size:check`, which builds the app (about a second) and fails above its ceilings (shell 76 KB, total 330 KB of gzipped JS, which is also the measured total: the next feature trims first or raises it on purpose, ADR 0003).
+- `npm run check` ends with `size:check`, which builds the app (about a second) and fails above its ceilings (shell 76 KB, total 332 KB of gzipped JS, raised for family particles and due to drop back to the measured total when they are built, ADR 0003).
 - In a hidden pane, lens eases (0.4 s) take seconds to finish, so a screenshot right after a hash change shows the old state. Wait about 8 s before judging a lens visually.
 - `src/data/elements.json` and `compounds.json` are stored by column (ADR 3). Read them through `ELEMENTS` and `COMPOUNDS` (which decode with `fromColumns`), never by importing the JSON; `compound-shapes.json` crystals hold bond rules, so take bonds from `crystalBonds`, and its coordinates are whole hundredths of an ångström, so read them through `inAngstrom`.
 - `dev/plan.md` is long (over 70 KB). Read its "Next" line and `grep -n` the current phase rather than printing the whole file.
