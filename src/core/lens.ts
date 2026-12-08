@@ -235,16 +235,18 @@ export function filterDim(
 /**
  * A second source of tile dim beside the explorer's filters: combine mode's suggestions (ADR 20).
  * Whoever owns it writes `targets` and sets `changed`; the tiles merge it on their next frame.
- * `active` false means it adds nothing.
+ * `active` false means it adds no dim. It also carries the candidate highlight (`glow`).
  */
 export interface DimLayer {
   targets: Float32Array;
+  /** Each tile's highlight target (0–1), which applies whether or not the dim is `active`. */
+  glow: Float32Array;
   active: boolean;
   changed: boolean;
 }
 
 export function createDimLayer(n: number): DimLayer {
-  return { targets: new Float32Array(n), active: false, changed: false };
+  return { targets: new Float32Array(n), glow: new Float32Array(n), active: false, changed: false };
 }
 
 /** Each tile's dim target from the filters and a layer: the stronger of the two. */

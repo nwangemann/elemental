@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { carriedCounts } from '../core/carry.ts';
-import { suggestionDim, suggestionWeights } from '../core/combine.ts';
+import { suggestionDim, suggestionHighlight, suggestionWeights } from '../core/combine.ts';
 import { contextMembers } from '../core/compounds/contexts.ts';
 import { COMPOUNDS } from '../core/compounds/index.ts';
 import { CONFIG } from '../core/config.ts';
@@ -11,30 +11,31 @@ import { useAppStore, type CombineState } from '../state/store.ts';
 const SYMBOLS = ELEMENTS.map((e) => e.symbol);
 
 /**
- * Writes the table guidance for one combine state: the suggestion dim while carrying, else the
- * picked context's elements lit and the rest dimmed, else nothing (and nothing while closed).
+ * Writes the table guidance for one combine state. While carrying: the candidates' glow and the
+ * suggestion dim. With nothing carried: a picked context's elements lit and the rest dimmed, or
+ * with no context the glow alone, on every element that starts a compound. Nothing while closed.
  */
 function writeSuggestions(layer: DimLayer, combine: CombineState, weights: Float32Array): void {
   const carrying = combine.open && combine.carry.length > 0;
   const context = combine.open && !carrying ? combine.context : null;
-  if (carrying) {
+  if (combine.open && !context) {
     suggestionWeights(carriedCounts(combine.carry), COMPOUNDS, SYMBOLS, weights);
-    suggestionDim(weights, CONFIG.combine.suggestDim, layer.targets);
-  } else if (context) {
+    suggestionHighlight(weights, CONFIG.combine.highlightFloor, layer.glow);
+  } else layer.glow.fill(0);
+  if (carrying) suggestionDim(weights, CONFIG.combine.suggestDim, layer.targets);
+  else if (context) {
     const members = contextMembers(context);
     for (let i = 0; i < SYMBOLS.length; i++) layer.targets[i] = members.has(SYMBOLS[i]!) ? 0 : 1;
   }
-  const active = carrying || context !== null;
-  if (!active && !layer.active) return;
-  layer.active = active;
+  layer.active = carrying || context !== null;
   layer.changed = true;
 }
 
 /**
- * Combine mode's table guidance (ADR 20): while carrying, tiles whose element leads somewhere
- * in the compound set stay bright, more so the more everyday compounds they help complete,
- * and the rest dim as filtered tiles do. With nothing carried, a picked context lights its own
- * elements instead. Recomputed only when the carry, the context or `open` changes;
+ * Combine mode's table guidance (ADR 20): tiles whose element leads somewhere in the compound
+ * set glow, more so the more everyday compounds they help complete, and while carrying the rest
+ * dim as filtered tiles do. With nothing carried, a picked context lights its own elements
+ * instead. Recomputed only when the carry, the context or `open` changes;
  * loaded with combine's chunk, so the scene chunk carries no compound data. Renders nothing.
  */
 export default function Suggestions({ layer }: { layer: DimLayer }) {

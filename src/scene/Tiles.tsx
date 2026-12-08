@@ -68,6 +68,8 @@ const prefersReducedMotion = (): boolean =>
  */
 interface Dim {
   levels: Float32Array;
+  /** Each tile's candidate highlight as shown, eased toward the layer's `glow`. */
+  glow: Float32Array;
   filter: Float32Array;
   targets: Float32Array;
   moving: boolean;
@@ -79,7 +81,13 @@ function createDim(filters: Filters, suggest: DimLayer | null): Dim {
   const targets = suggest
     ? mergeDim(filter, suggest, new Float32Array(filter.length))
     : filter.slice();
-  return { levels: targets.slice(), filter, targets, moving: true };
+  return {
+    levels: targets.slice(),
+    glow: new Float32Array(filter.length),
+    filter,
+    targets,
+    moving: true,
+  };
 }
 
 const EMPTY_DIM = createDim(NO_FILTERS, null);
@@ -119,28 +127,40 @@ function writePhase(
   attribute.needsUpdate = true;
 }
 
-function writeTile(
-  m: InstancedMesh,
-  dummy: Object3D,
-  surface: Float32Array,
-  activation: Activation,
-  i: number,
-): void {
+function writeTile(m: InstancedMesh, dummy: Object3D, activation: Activation, i: number): void {
   const tile = TILES[i]!;
   const top = tileTop(activation, i);
   dummy.position.set(tile.x, top / 2, tile.z);
   dummy.scale.set(1, top / CONFIG.tiles.height, 1);
   dummy.updateMatrix();
   m.setMatrixAt(i, dummy.matrix);
+}
+
+/**
+ * Writes tile i's surface: its family's look by how awake it is, or combine mode's candidate
+ * highlight (`glow`, 0–1) where that is the stronger light. `pulse` is how deep a highlight breathes.
+ */
+function writeSurface(
+  surface: Float32Array,
+  activation: Activation,
+  glow: Float32Array,
+  pulse: number,
+  i: number,
+): void {
   const { roughness, metalness, restMix } = CONFIG.tiles;
+  const at = i * 4;
   surfaceAt(
     THEME_OF_TILE[i]!.awake,
     { roughness, metalness },
     restMix,
     easeLevel(activation.levels[i]!),
     surface,
-    i * 4,
+    at,
   );
+  const lit = glow[i]! * CONFIG.combine.highlightGlow;
+  if (lit <= surface[at + 2]!) return;
+  surface[at + 2] = lit;
+  surface[at + 3] = Math.max(surface[at + 3]!, pulse);
 }
 
 /** A procedural studio environment (three's `RoomEnvironment`), prefiltered for reflections. */
@@ -180,6 +200,8 @@ function createTileGeometry(dimLevels: Float32Array): BoxGeometry {
  * Tiles the explorer's filters exclude, and while carrying in combine mode the tiles that lead
  * nowhere (`suggest`, partly for weak suggestions), fade to a grey, darker look (`aDim`, `core/lens.ts`) over
  * `CONFIG.tiles.dimDuration` (at once with reduced motion); the tile underfoot keeps its colour.
+ * Combine's candidates also glow by how much they lead to (the layer's `glow`, eased like the dim
+ * and written into the same per-tile glow a waking tile uses; steady with reduced motion).
  * Instance colours come from the colour lens's `tint` (`ColourLens`): all of them while it eases,
  * otherwise only tiles whose activation changed, since the tile underfoot blends back to its theme.
  * The temperature lens's `phase` (`TemperatureLens`) fills `aPhase`, which fades gas tiles by a
@@ -200,7 +222,7 @@ export function Tiles({
   tint: TintEase;
   phase: PhaseEase;
   era: EraEase;
-  /** Combine mode's suggestion dim, written by `Suggestions` while carrying. */
+  /** Combine mode's suggestion dim and candidate glow, written by `Suggestions`. */
   suggest: DimLayer;
   /** The dim as drawn, written here every time it changes and read by `Labels`. */
   shown: ShownDim;
@@ -253,7 +275,11 @@ export function Tiles({
       CONFIG.tiles.rippleSpeed,
     );
     const dimChanged = dim.moving;
-    if (dim.moving) dim.moving = stepDim(dim.levels, dim.targets, dt, reduced ? 0 : dimDuration);
+    if (dim.moving) {
+      const duration = reduced ? 0 : dimDuration;
+      const glowing = stepDim(dim.glow, suggest.glow, dt, duration);
+      dim.moving = stepDim(dim.levels, dim.targets, dt, duration) || glowing;
+    }
     if (dimChanged || phase.moved || era.moved || activation.anyDirty) {
       writeDim(shown, dim, phase, era, activation);
       m.geometry.getAttribute(DIM_ATTRIBUTE).needsUpdate = true;
@@ -266,11 +292,15 @@ export function Tiles({
         if (tint.moved || activation.dirty[i]) writeColour(out, tint, activation, i);
       colours.needsUpdate = true;
     }
-    if (!activation.anyDirty) return;
+    if (!activation.anyDirty && !dimChanged) return;
     const surface = m.geometry.getAttribute(SURFACE_ATTRIBUTE) as InstancedBufferAttribute;
-    for (let i = 0; i < TILES.length; i++)
-      if (activation.dirty[i]) writeTile(m, dummy, surface.array as Float32Array, activation, i);
-    m.instanceMatrix.needsUpdate = true;
+    const pulse = reduced ? 0 : CONFIG.combine.highlightPulse;
+    for (let i = 0; i < TILES.length; i++) {
+      if (activation.dirty[i]) writeTile(m, dummy, activation, i);
+      if (activation.dirty[i] || dimChanged)
+        writeSurface(surface.array as Float32Array, activation, dim.glow, pulse, i);
+    }
+    if (activation.anyDirty) m.instanceMatrix.needsUpdate = true;
     surface.needsUpdate = true;
   });
 
@@ -280,7 +310,8 @@ export function Tiles({
     const surface = m.geometry.getAttribute(SURFACE_ATTRIBUTE) as InstancedBufferAttribute;
     const color = new Color();
     for (let i = 0; i < TILES.length; i++) {
-      writeTile(m, dummy, surface.array as Float32Array, activation, i);
+      writeTile(m, dummy, activation, i);
+      writeSurface(surface.array as Float32Array, activation, dimRef.current.glow, 0, i);
       m.setColorAt(i, color); // creates `instanceColor`; the tint writes the real colour below
       writeColour(m.instanceColor!.array as Float32Array, tint, activation, i);
     }

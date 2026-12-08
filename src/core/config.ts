@@ -255,7 +255,14 @@ export const CONFIG_DEFAULTS = {
     orbTossTime: 0.4,
     orbTossHeight: 0.22,
     /** Dim of the faintest suggested tile while carrying (0 bright … 1 as a filtered-out tile). */
-    suggestDim: 0.6,
+    suggestDim: 0.35,
+    /**
+     * Candidate highlight (ADR 20): the glow of the strongest candidate tile, the share of it the
+     * faintest candidate keeps, and how deep the glow breathes (0 steady … 1 down to nothing).
+     */
+    highlightGlow: 0.9,
+    highlightFloor: 0.25,
+    highlightPulse: 0.5,
     /** The formed model (`core/forming.ts`): its centre's height, fitted radius and scale cap. */
     formLift: 1.3,
     formRadius: 0.42,
@@ -445,6 +452,9 @@ export const CONFIG_RANGES: { [G in ConfigGroup]: { [K in keyof Config[G]]: Rang
     orbTossTime: { min: 0.05, max: 1.5, step: 0.05 },
     orbTossHeight: { min: 0, max: 1, step: 0.01 },
     suggestDim: { min: 0, max: 1, step: 0.01 },
+    highlightGlow: { min: 0, max: 2, step: 0.01 },
+    highlightFloor: { min: 0, max: 1, step: 0.01 },
+    highlightPulse: { min: 0, max: 1, step: 0.01 },
     formLift: { min: 0.4, max: 2.5, step: 0.01 },
     formRadius: { min: 0.1, max: 1, step: 0.01 },
     formMaxScale: { min: 0.02, max: 0.4, step: 0.005 },
