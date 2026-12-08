@@ -78,3 +78,5 @@ Combine's candidate highlight ([ADR 20](0020-combine-mode.md) amendment) is esti
 - **No comments inside shader text.** A comment inside a GLSL string ships as written. The three in the tile and label shaders moved into the TypeScript beside them. 0.1 KB.
 
 The total is 329.7 KB. The ceilings are unchanged: the highlight has to fit in what the trims won back, or say why it cannot.
+
+Built (2026-12-08): the highlight came to 0.35 KB, half the estimate, since it reuses the tiles' glow and the tray's summary. The total is 330.1 KB, which the check rounds to 330, and the shell 73 KB. The ceiling stays at 330 KB and is full again: the next feature trims first or raises it on purpose.
