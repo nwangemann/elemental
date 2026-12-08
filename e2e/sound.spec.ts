@@ -8,8 +8,22 @@ const slow = (ms: number) => (process.env.CI ? ms * 4 : ms);
  * DOM library.
  */
 const PROBE = `
-  window.soundProbe = { contexts: [], oscillators: 0, noises: 0 };
+  window.soundProbe = { contexts: [], oscillators: 0, noises: 0, peak: 0 };
   const Real = window.AudioContext;
+  // Whatever reaches the speakers also reaches an analyser, which keeps the loudest sample seen.
+  const connect = AudioNode.prototype.connect;
+  AudioNode.prototype.connect = function (to, ...rest) {
+    if (to instanceof AudioDestinationNode && !this.context.probeTap) {
+      const tap = (this.context.probeTap = this.context.createAnalyser());
+      const samples = new Float32Array(tap.fftSize);
+      setInterval(() => {
+        tap.getFloatTimeDomainData(samples);
+        for (const s of samples) window.soundProbe.peak = Math.max(window.soundProbe.peak, Math.abs(s));
+      }, 20);
+      connect.call(this, tap);
+    }
+    return connect.call(this, to, ...rest);
+  };
   window.AudioContext = class extends Real {
     constructor(options) {
       super(options);
@@ -31,6 +45,7 @@ interface Probe {
   state: string | null;
   oscillators: number;
   noises: number;
+  peak: number;
 }
 
 const probe = (page: Page) =>
@@ -39,6 +54,7 @@ const probe = (page: Page) =>
     state: window.soundProbe.contexts[0]?.state ?? null,
     oscillators: window.soundProbe.oscillators,
     noises: window.soundProbe.noises,
+    peak: window.soundProbe.peak,
   })`);
 
 async function ready(page: Page, path = '/') {
@@ -111,4 +127,27 @@ test('a tile that wakes chimes, once, and only with sound on', async ({ page }) 
   // Standing there adds nothing.
   await page.waitForTimeout(500);
   expect((await probe(page)).oscillators).toBe(before + 2);
+});
+
+test('walking makes footsteps, and none once sound is off again', async ({ page }) => {
+  await ready(page);
+  const walk = async () => {
+    await page.keyboard.down('ArrowDown');
+    await page.waitForTimeout(slow(700));
+    await page.keyboard.up('ArrowDown');
+  };
+  await page.keyboard.press('m');
+  await expect.poll(async () => (await probe(page)).state).toBe('running');
+  await walk();
+  const after = (await probe(page)).noises;
+  expect(after).toBeGreaterThan(0);
+  // A chime and some steps were really rendered: not silent, and nowhere near clipping.
+  const { peak } = await probe(page);
+  expect(peak).toBeGreaterThan(0.01);
+  expect(peak).toBeLessThan(0.7);
+
+  await page.keyboard.press('m');
+  await expect.poll(async () => (await probe(page)).state).toBe('suspended');
+  await walk();
+  expect((await probe(page)).noises).toBe(after);
 });

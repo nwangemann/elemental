@@ -23,6 +23,7 @@ import type { FormClock } from '../core/forming.ts';
 import {
   createFooting,
   createPose,
+  footfall,
   footingMoves,
   GESTURE_REACH,
   GESTURE_TOSS,
@@ -45,10 +46,14 @@ import {
 } from '../core/ledge.ts';
 import { steer, type Stick, type WalkTarget } from '../core/steering.ts';
 import { CHARACTER_COLOR, EYE_COLOR } from '../core/palette.ts';
+import { SOUND_BUS } from '../audio/bus.ts';
 import { useAppStore } from '../state/store.ts';
 
 /** Longest frame step fed to the controller and gait, so a background tab does not jump. */
 const MAX_DT = 0.1;
+/** Footstep loudness at the slowest walk (a full walk is 1), and what a full landing adds. */
+const SOFT_STEP = 0.4;
+const LANDING_WEIGHT = 0.6;
 /** Feet are flattened, slightly long spheres. */
 const FOOT_SCALE: [number, number, number] = [1, 0.55, 1.35];
 /** Frame priority: below the default 0, so the character moves before the camera follows it. */
@@ -203,6 +208,8 @@ export function Character({
       support !== GROUND && ledge.on !== GROUND
         ? restTop(activation, support - 1) - restTop(activation, ledge.on - 1)
         : floor - ledge.y;
+    const lift = ledge.mode === LEDGE_STAND || ledge.mode === LEDGE_CLIMB ? -1 : airLift(ledge, p);
+    const stride = gait.phase;
     stepLedge(ledge, support, floor, dt, p, rise, climbing ? heightOf(climb.tile) : -1);
     // The walk cycle pauses in the air and paces a climb.
     const onWall = ledge.mode === LEDGE_CLIMB;
@@ -211,6 +218,13 @@ export function Character({
     // Arms out to the sides: coming down from a leap, or balancing while a lens moves the tile
     // underfoot (not with reduced motion, where a lens moves it in one frame).
     const on = standingOn(ledge);
+    // Sound (ADR 22), when its engine has loaded: each foot that comes down, softer at a slow
+    // walk, and one heavier step for landing from a hop, a fall or a leap. A climb is silent.
+    if (SOUND_BUS.step && ledge.mode === LEDGE_STAND) {
+      if (lift >= 0) SOUND_BUS.step(on, 1 + LANDING_WEIGHT * lift);
+      else if (footfall(stride, gait.phase))
+        SOUND_BUS.step(on, SOFT_STEP + (1 - SOFT_STEP) * gait.blend);
+    }
     const balancing =
       footingMoves(footing, on, on === GROUND ? 0 : restTop(activation, on - 1), dt, p) && !reduced;
     stepArms(

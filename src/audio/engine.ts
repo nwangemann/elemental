@@ -1,7 +1,8 @@
 import { CONFIG } from '../core/config.ts';
 import { ELEMENTS } from '../core/elements/index.ts';
-import { chimeOf, type Chime } from '../core/sound.ts';
+import { chimeOf, footstepOf, type Chime } from '../core/sound.ts';
 import { useAppStore } from '../state/store.ts';
+import { SOUND_BUS } from './bus.ts';
 
 /**
  * The sound engine (ADR 22): turns the specs from `core/sound.ts` into WebAudio nodes. This
@@ -13,6 +14,8 @@ import { useAppStore } from '../state/store.ts';
 interface Engine {
   context: AudioContext;
   master: GainNode;
+  /** Half a second of white noise that every footstep plays a slice of. */
+  noise: AudioBuffer;
 }
 
 let engine: Engine | null = null;
@@ -32,7 +35,10 @@ function create(): Engine {
   limiter.connect(context.destination);
   const master = context.createGain();
   master.connect(limiter);
-  return { context, master };
+  const noise = context.createBuffer(1, context.sampleRate / 2, context.sampleRate);
+  const samples = noise.getChannelData(0);
+  for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1;
+  return { context, master, noise };
 }
 
 /** Browsers start a context suspended unless a gesture is in progress; the next press resumes it. */
@@ -69,6 +75,39 @@ function playChime(chime: Chime): void {
   ringing = { bus, sources };
 }
 
+/** One footfall on `tile` (0 for the ground): a slice of noise through the family's filter. */
+function playStep(tile: number, strength: number): void {
+  if (!enabled || !engine || engine.context.state !== 'running') return;
+  const { context, master, noise } = engine;
+  const spec = footstepOf(ELEMENTS[tile - 1]?.category ?? null);
+  const now = context.currentTime;
+  const peak = spec.gain * CONFIG.sound.stepGain * strength;
+  master.gain.value = CONFIG.sound.volume;
+  const filter = context.createBiquadFilter();
+  filter.type = 'bandpass';
+  filter.frequency.value = spec.frequency;
+  filter.Q.value = spec.q;
+  const level = context.createGain();
+  level.gain.setValueAtTime(peak, now);
+  level.gain.exponentialRampToValueAtTime(0.001, now + spec.length);
+  const source = context.createBufferSource();
+  source.buffer = noise;
+  source.connect(filter).connect(level).connect(master);
+  source.start(now, Math.random() * (noise.duration - spec.length), spec.length);
+  if (spec.tone > 0) {
+    // Metals ring a little after the step itself.
+    const ring = spec.length * 2;
+    const tone = context.createOscillator();
+    tone.frequency.value = spec.tone;
+    const toneLevel = context.createGain();
+    toneLevel.gain.setValueAtTime(peak * spec.toneGain, now);
+    toneLevel.gain.exponentialRampToValueAtTime(0.001, now + ring);
+    tone.connect(toneLevel).connect(master);
+    tone.start(now);
+    tone.stop(now + ring);
+  }
+}
+
 function chimeTile(number: number | undefined): void {
   const element = number === undefined ? undefined : ELEMENTS[number - 1];
   if (element) playChime(chimeOf(element.number, element.category, CONFIG.sound));
@@ -81,7 +120,7 @@ function chimeUnderfoot(): void {
 /**
  * Switches sound on or off. On, it creates the audio context if there is none yet, plays the
  * chime of the tile underfoot, so the switch is heard to have worked, and from then on chimes
- * for every tile that wakes; off, it suspends the
+ * for every tile that wakes and plays the footsteps the character reports (`bus.ts`); off, it suspends the
  * context, which silences anything still ringing.
  */
 export function setSoundEnabled(on: boolean): void {
@@ -94,6 +133,7 @@ export function setSoundEnabled(on: boolean): void {
     engine = create();
     // A context made outside a gesture starts suspended: resume on the next press, and when
     // the tab comes back. A hidden tab makes no sound.
+    SOUND_BUS.step = playStep;
     // Every tile that wakes chimes: the store changes only when the tile underfoot does.
     useAppStore.subscribe((s, before) => {
       if (s.activeTile?.number !== before.activeTile?.number) chimeTile(s.activeTile?.number);
