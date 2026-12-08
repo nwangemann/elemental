@@ -1,4 +1,5 @@
 import type { Category } from './elements/categories.ts';
+import type { Element } from './elements/schema.ts';
 import { CATEGORY_COLORS, LABEL_COLOR } from './palette.ts';
 import type { ParticlePreset } from './particles.ts';
 
@@ -18,12 +19,14 @@ export interface TileSurface {
 /**
  * One element family's look, as data. The tile's base colour, the surface it wakes into when the
  * character steps on it, and the accent tokens the DOM interface takes from it, so the panel
- * "turns" with the tile, and the particles the tile gives off as it wakes (ADR 24). Hero overrides
- * for single elements (gold, mercury, …) will extend this same shape.
+ * "turns" with the tile, and the particles the tile gives off as it wakes (ADR 24). A hero
+ * (`HEROES`, ADR 25) is the same shape for one element.
  */
 export interface Theme {
-  /** Tile base colour, `#rrggbb` (sRGB). Also the legend colour of the family. */
+  /** Tile base colour at rest, `#rrggbb` (sRGB). Also the legend colour of the family. */
   color: string;
+  /** The colour the tile wakes into: the family's own, except for a hero. */
+  wake: string;
   awake: TileSurface;
   /** What leaves the tile when it wakes and while the figure stands on it (`core/particles.ts`). */
   particles: ParticlePreset;
@@ -35,17 +38,27 @@ export interface Theme {
 }
 
 type Awake = Omit<TileSurface, 'glowColor'> & { glowColor?: string };
-/** `[burst, rate, speed, spread, pull, life, size]` and a colour, the family's own if left out. */
+/** `[burst, rate, speed, spread, pull, life, size]` and a colour, the wake colour if left out. */
 type Particles = [number, number, number, number, number, number, number, string?];
 
-function family(category: Category, note: string, awake: Awake, particles: Particles): Theme {
-  const color = CATEGORY_COLORS[category];
-  const [burst, rate, speed, spread, pull, life, size, particleColor = color] = particles;
+/**
+ * A family's theme, or with `wake` a hero's: an element of that family which wakes into its own
+ * colour, and takes its glow, particles and accent from it unless they say otherwise.
+ */
+function family(
+  category: Category,
+  note: string,
+  awake: Awake,
+  particles: Particles,
+  wake: string = CATEGORY_COLORS[category],
+): Theme {
+  const [burst, rate, speed, spread, pull, life, size, particleColor = wake] = particles;
   return {
-    color,
-    awake: { ...awake, glowColor: awake.glowColor ?? color },
+    color: CATEGORY_COLORS[category],
+    wake,
+    awake: { ...awake, glowColor: awake.glowColor ?? wake },
     particles: { burst, rate, speed, spread, pull, life, size, color: particleColor },
-    accent: color,
+    accent: wake,
     accentInk: LABEL_COLOR,
     note,
   };
@@ -181,6 +194,31 @@ export const THEMES: Readonly<Record<Category, Theme>> = {
 
 export function themeOf(category: Category): Theme {
   return THEMES[category];
+}
+
+/**
+ * Hero overrides (ADR 25), by symbol: single elements that wake into their own look instead of
+ * their family's. At rest a hero keeps its family colour, so the table stays a family key.
+ */
+export const HEROES: Readonly<Partial<Record<string, Theme>>> = {
+  Au: family(
+    'transition',
+    'Polished gold, warm and bright.',
+    {
+      roughness: 0.16,
+      metalness: 1,
+      glow: 0.12,
+      pulse: 0,
+    },
+    // Flecks of gold leaf tossed up, glittering down.
+    [14, 3, 0.9, 0.7, -1.6, 1.3, 0.04],
+    '#ffc530',
+  ),
+};
+
+/** An element's theme: its hero override if it has one, else its family's. */
+export function themeFor(element: Pick<Element, 'symbol' | 'category'>): Theme {
+  return HEROES[element.symbol] ?? THEMES[element.category];
 }
 
 /**
