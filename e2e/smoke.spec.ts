@@ -399,8 +399,9 @@ test('C picks up atoms into the Combine tray, which steps, clears and closes', a
   await expect(tray).toBeVisible();
   const carried = tray.getByRole('list', { name: 'Carried' });
   await expect(carried).toHaveText(/H 2/);
+  // The table's glow is also said in words: the brightest candidates, oxygen among them.
   await expect(tray.getByRole('status')).toHaveText(
-    'Carrying H 2. Makes hydrogen gas. Could become water with one O.',
+    'Carrying H 2. Makes hydrogen gas. Could become water with one O. Glowing tiles lead somewhere. Brightest: hydrogen, carbon and oxygen.',
   );
 
   await tray.getByRole('button', { name: 'One more hydrogen' }).click();
@@ -412,7 +413,7 @@ test('C picks up atoms into the Combine tray, which steps, clears and closes', a
   await tray.getByRole('button', { name: 'Clear' }).click();
   await expect(tray.getByRole('list', { name: 'Starters' })).toContainText('Water');
   await expect(tray.getByRole('status')).toHaveText(
-    'Carrying nothing. Try water, table salt or carbon dioxide.',
+    'Carrying nothing. Try water, table salt or carbon dioxide. Glowing tiles lead somewhere. Brightest: oxygen, hydrogen and carbon.',
   );
 
   // Clear removed its own button, so focus moved to Close. Esc there closes the tray and

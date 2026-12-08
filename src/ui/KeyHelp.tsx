@@ -36,7 +36,10 @@ const KEY_GROUPS: readonly { title: string; rows: readonly [keys: string[], acti
     {
       title: 'Combine',
       rows: [
-        [['C'], 'Pick up one atom of the element underfoot (opens Combine)'],
+        [
+          ['C'],
+          'Pick up one atom of the element underfoot (opens Combine, where glowing tiles lead to a compound)',
+        ],
         [['Backspace'], 'Drop the last atom picked up'],
       ],
     },

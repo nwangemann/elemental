@@ -232,3 +232,21 @@ export function suggestionHighlight(
   }
   return out;
 }
+
+/**
+ * The strongest candidates by `suggestionWeights`, best first: the symbols of the tiles that
+ * glow brightest, for saying in words what the glow shows. Empty when nothing leads anywhere.
+ */
+export function brightest(
+  carried: Carried,
+  compounds: readonly Compound[],
+  symbols: readonly string[],
+  limit = 3,
+): string[] {
+  const weights = suggestionWeights(carried, compounds, symbols, new Float32Array(symbols.length));
+  return [...weights.keys()]
+    .filter((i) => weights[i]! > 0)
+    .toSorted((a, b) => weights[b]! - weights[a]!)
+    .slice(0, limit)
+    .map((i) => symbols[i]!);
+}

@@ -92,11 +92,20 @@ export function leadsLine(carried: Carried, compounds: readonly Compound[]): str
   return parts.join(' ');
 }
 
-/** The tray's whole live-region text: a refusal if any, then what is carried and where it leads. */
+/** What the table's glow means, naming the brightest tiles: the scene's guidance in words. */
+export function glowLine(names: readonly string[]): string {
+  return `Glowing tiles lead somewhere. Brightest: ${listOf(names)}.`;
+}
+
+/**
+ * The tray's whole live-region text: a refusal if any, then what is carried and where it leads,
+ * then the glow in words when `glowing` names the brightest candidate tiles.
+ */
 export function traySummary(
   carried: Carried,
   compounds: readonly Compound[],
   refused: { symbol: string; reason: Exclude<CarryCheck, 'ok'> } | null = null,
+  glowing: readonly string[] = [],
 ): string {
   const parts: string[] = [];
   if (refused) parts.push(refusalLine(refused.symbol, refused.reason));
@@ -107,6 +116,7 @@ export function traySummary(
     const leads = leadsLine(carried, compounds);
     if (leads) parts.push(leads);
   }
+  if (glowing.length > 0) parts.push(glowLine(glowing));
   return parts.join(' ');
 }
 

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   atomsIn,
+  brightest,
   canAdd,
   countsOf,
   exactMatches,
@@ -249,5 +250,18 @@ describe('suggestionHighlight', () => {
       else expect(levelAt(levels, symbol)).toBe(0);
     expect(levelAt(levels, 'O')).toBe(1);
     expect(levelAt(levels, 'O')).toBeGreaterThan(levelAt(levels, 'Cu'));
+  });
+});
+
+describe('brightest', () => {
+  it('names the strongest candidates, best first', () => {
+    expect(brightest(carry({ H: 2 }), COMPOUNDS, SYMBOLS)).toEqual(['H', 'C', 'O']);
+    expect(brightest(carry({ Na: 1 }), COMPOUNDS, SYMBOLS, 1)).toEqual(['Cl']);
+    expect(brightest(new Map(), COMPOUNDS, SYMBOLS)[0]).toBe('O');
+  });
+
+  it('names nothing when the carry is full or leads nowhere', () => {
+    expect(brightest(carry({ C: 6, H: 12, O: 6 }), COMPOUNDS, SYMBOLS)).toEqual([]);
+    expect(brightest(carry({ Au: 1 }), COMPOUNDS, SYMBOLS)).toEqual([]);
   });
 });

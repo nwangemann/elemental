@@ -124,4 +124,11 @@ describe('tray guidance lines', () => {
     expect(leadsLine(carry({ O: 2 }), COMPOUNDS)).toMatch(/^Makes oxygen gas\./);
     expect(leadsLine(carry({ O: 3 }), COMPOUNDS)).toMatch(/^Makes ozone\./);
   });
+
+  it('says what the glow means and names the brightest tiles', () => {
+    expect(traySummary(carry({ H: 2 }), COMPOUNDS, null, ['hydrogen', 'carbon', 'oxygen'])).toBe(
+      'Carrying H 2. Makes hydrogen gas. Could become water with one O. Glowing tiles lead somewhere. Brightest: hydrogen, carbon and oxygen.',
+    );
+    expect(traySummary(carry({ H: 2 }), COMPOUNDS, null, [])).not.toContain('Glowing');
+  });
 });

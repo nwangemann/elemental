@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { canAdd, carriedCounts, dropOne, pickUp, withCounts, type Carry } from '../core/carry.ts';
-import { exactMatches, fillIn, nearest } from '../core/combine.ts';
+import { brightest, exactMatches, fillIn, nearest } from '../core/combine.ts';
 import { addRecent, parseRecent } from '../core/compoundCard.ts';
 import { CONTEXT_LABELS, CONTEXT_NOTES, CONTEXT_ORDER } from '../core/compounds/contexts.ts';
 import { COMPOUNDS, type Compound } from '../core/compounds/index.ts';
@@ -13,6 +13,7 @@ import { CompoundCard } from './CompoundCard.tsx';
 import { useShowMe } from './useShowMe.ts';
 
 const NAMES = new Map(ELEMENTS.map((e) => [e.symbol, e.name.toLowerCase()]));
+const SYMBOLS = [...NAMES.keys()];
 const STARTERS = COMPOUNDS.filter((c) => c.starter);
 const BY_ID = new Map(COMPOUNDS.map((c) => [c.id, c]));
 const RECENT_KEY = 'elemental:recent';
@@ -70,7 +71,19 @@ export default function CombineTray() {
   const tray = useRef<HTMLElement>(null);
 
   const counts = useMemo(() => carriedCounts(carry), [carry]);
-  const summary = useMemo(() => traySummary(counts, COMPOUNDS, refused), [counts, refused]);
+  // The table's glow in words (ADR 20): a picked context with nothing carried has its own lighting.
+  const summary = useMemo(
+    () =>
+      traySummary(
+        counts,
+        COMPOUNDS,
+        refused,
+        context && counts.size === 0
+          ? []
+          : brightest(counts, COMPOUNDS, SYMBOLS).map((symbol) => NAMES.get(symbol)!),
+      ),
+    [counts, refused, context],
+  );
   const near = useMemo(() => nearest(counts, COMPOUNDS), [counts]);
   const wrong = useMemo(() => fillIn(counts, COMPOUNDS), [counts]);
   const pick = useAppStore((s) => s.combine.pick);
