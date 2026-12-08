@@ -42,6 +42,23 @@ export function pickUp(carry: Carry, symbol: string): Carry {
   return canAdd(carriedCounts(carry), symbol) === 'ok' ? [...carry, symbol] : carry;
 }
 
+/**
+ * The one atom by which `next` differs from `prev`: its symbol, and whether it was picked up
+ * (`by` 1) or dropped (−1). Null for no change or a change of several atoms (Clear, Fill in).
+ */
+export function carryStep(prev: Carry, next: Carry): { symbol: string; by: 1 | -1 } | null {
+  const by = next.length - prev.length;
+  if (by !== 1 && by !== -1) return null;
+  const left = carriedCounts(by === 1 ? next : prev);
+  for (const symbol of by === 1 ? prev : next) {
+    const n = left.get(symbol);
+    if (!n) return null;
+    left.set(symbol, n - 1);
+  }
+  for (const [symbol, n] of left) if (n === 1) return { symbol, by };
+  return null;
+}
+
 /** The carry without its last atom (Backspace). */
 export function dropLast(carry: Carry): Carry {
   return carry.length === 0 ? carry : carry.slice(0, -1);

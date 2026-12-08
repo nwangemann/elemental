@@ -4,7 +4,8 @@ import { damp } from './damp.ts';
  * Procedural body motion for the character: idle breathing, a walk cycle driven by speed, and
  * three arm gestures layered over it: holding a formed compound aloft (both hands up over the
  * head in a narrow V), throwing the arms up and out while hopping or falling, and reaching up a
- * cliff face hand over hand while climbing it. Pure and
+ * cliff face hand over hand while climbing it. A one-shot gesture plays over those: a reach down
+ * for an atom being picked up, or a toss for one dropped (`startGesture`). Pure and
  * allocation-free: `stepGait` and `stepArms` advance a state object and `poseOf` writes into a
  * pose the caller reuses every frame.
  */
@@ -44,7 +45,22 @@ export interface GaitParams {
   /** Climbing: arms raised this far, each reaching this much further in turn, radians. */
   climbRaise: number;
   climbReach: number;
+  /** One-shot gestures: how long each lasts, s. */
+  gestureDuration: number;
+  /** Reach: arms forward and down this far, radians, and the body dips this much, units. */
+  reachRaise: number;
+  reachDip: number;
+  /** Toss: arms flick up this far, radians. */
+  tossRaise: number;
 }
+
+export const GESTURE_NONE = 0;
+export const GESTURE_REACH = 1;
+export const GESTURE_TOSS = 2;
+export type Gesture = typeof GESTURE_NONE | typeof GESTURE_REACH | typeof GESTURE_TOSS;
+
+/** How much the body squashes at the bottom of a reach, a fraction of its height. */
+const REACH_SQUASH = 0.1;
 
 export interface GaitState {
   /** Seconds since start; drives breathing. */
@@ -59,6 +75,9 @@ export interface GaitState {
   air: number;
   /** 0 off the wall, 1 climbing a cliff face. */
   climb: number;
+  /** The one-shot gesture playing, and seconds into it. */
+  gesture: Gesture;
+  gestureTime: number;
 }
 
 export interface Pose {
@@ -85,7 +104,16 @@ export interface Pose {
 const TAU = Math.PI * 2;
 
 export function createGait(): GaitState {
-  return { time: 0, phase: 0, blend: 0, hold: 0, air: 0, climb: 0 };
+  return {
+    time: 0,
+    phase: 0,
+    blend: 0,
+    hold: 0,
+    air: 0,
+    climb: 0,
+    gesture: GESTURE_NONE,
+    gestureTime: 0,
+  };
 }
 
 export function createPose(): Pose {
@@ -113,11 +141,18 @@ export function stepGait(state: GaitState, speed: number, dt: number, p: GaitPar
   state.blend = damp(state.blend, Math.min(1, s / p.walkSpeed), p.blendRate, dt);
 }
 
+/** Starts a one-shot gesture from its beginning, replacing any still playing. */
+export function startGesture(state: GaitState, gesture: Gesture): void {
+  state.gesture = gesture;
+  state.gestureTime = 0;
+}
+
 /**
  * Eases the arm gestures toward what is happening: `holding` while a formed compound floats
  * overhead, and `air` (0–1, `airLift` in `core/ledge.ts`) while hopping or falling: 1 for a
  * fall or a full hop, less for a micro-hop. The air blend rises fast, so even a short hop
  * shows the arms up, and settles more slowly after landing. `climbing` is true on a cliff face.
+ * Also runs the one-shot gesture's clock, ending it after `gestureDuration`.
  */
 export function stepArms(
   state: GaitState,
@@ -130,6 +165,10 @@ export function stepArms(
   state.hold = damp(state.hold, holding ? 1 : 0, p.holdRate, dt);
   state.air = damp(state.air, air, air > state.air ? p.airRiseRate : p.airSettleRate, dt);
   state.climb = damp(state.climb, climbing ? 1 : 0, p.airRiseRate, dt);
+  if (state.gesture !== GESTURE_NONE) {
+    state.gestureTime += dt;
+    if (state.gestureTime >= p.gestureDuration) state.gesture = GESTURE_NONE;
+  }
 }
 
 /** Writes the pose for the current state into `out` and returns it. */
@@ -153,6 +192,17 @@ export function poseOf(state: GaitState, p: GaitParams, out: Pose): Pose {
   const hold = state.hold;
   const air = state.air * (1 - hold);
   const climb = state.climb * (1 - hold) * (1 - state.air);
+  // A one-shot gesture swells and fades over its length, in whatever the others leave free.
+  const free = 1 - hold - air - climb;
+  const shot =
+    state.gesture === GESTURE_NONE
+      ? 0
+      : Math.sin((Math.PI * state.gestureTime) / p.gestureDuration) * free;
+  const reachDown = state.gesture === GESTURE_REACH ? shot : 0;
+  const toss = state.gesture === GESTURE_TOSS ? shot : 0;
+  out.bob -= p.reachDip * reachDown;
+  out.scaleY *= 1 - REACH_SQUASH * reachDown;
+  out.scaleXZ = 1 / Math.sqrt(out.scaleY);
 
   // Feet swing opposite each other and lift only while moving forward. On a wall they step up
   // in place instead of reaching into it.
@@ -164,13 +214,20 @@ export function poseOf(state: GaitState, p: GaitParams, out: Pose): Pose {
 
   // Arms swing against the feet on the same side, less the more a gesture takes them over.
   // Climbing, each hand reaches up in turn with the foot on its side.
-  const swing = p.armSwing * sin * w * (1 - hold - air - climb) + p.climbReach * cos * climb;
-  const raise = -(p.holdRaise * hold + p.airRaise * air + p.climbRaise * climb);
+  const swing = p.armSwing * sin * w * (free - shot) + p.climbReach * cos * climb;
+  const raise = -(
+    p.holdRaise * hold +
+    p.airRaise * air +
+    p.climbRaise * climb +
+    p.reachRaise * reachDown +
+    p.tossRaise * toss
+  );
   const spread = p.holdOut * hold + p.airOut * air;
   out.leftArm = raise - swing;
   out.rightArm = raise + swing;
   out.leftArmOut = spread;
   out.rightArmOut = spread;
-  out.shoulderLift = p.armReach * (hold + (p.airRaise * air + p.climbRaise * climb) / Math.PI);
+  out.shoulderLift =
+    p.armReach * (hold + (p.airRaise * air + p.climbRaise * climb + p.tossRaise * toss) / Math.PI);
   return out;
 }

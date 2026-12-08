@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { carriedCounts, dropLast, dropOne, pickUp, withCounts, type Carry } from './carry.ts';
+import {
+  carriedCounts,
+  carryStep,
+  dropLast,
+  dropOne,
+  pickUp,
+  withCounts,
+  type Carry,
+} from './carry.ts';
 
 const pickAll = (symbols: string[], start: Carry = []) => symbols.reduce(pickUp, start);
 
@@ -44,5 +52,22 @@ describe('carry', () => {
     ]);
     const carry: Carry = ['C'];
     expect(withCounts(carry, tooBig)).toBe(carry);
+  });
+});
+
+describe('carryStep', () => {
+  it('names the one atom picked up or dropped, wherever it sits in the list', () => {
+    expect(carryStep(['H', 'O'], ['H', 'O', 'H'])).toEqual({ symbol: 'H', by: 1 });
+    expect(carryStep([], ['C'])).toEqual({ symbol: 'C', by: 1 });
+    expect(carryStep(['H', 'O', 'H'], ['H', 'O'])).toEqual({ symbol: 'H', by: -1 });
+    // A tray stepper drops from the middle.
+    expect(carryStep(['H', 'O', 'H'], ['H', 'H'])).toEqual({ symbol: 'O', by: -1 });
+  });
+
+  it('is null for no change, several atoms, or a swap', () => {
+    expect(carryStep(['H'], ['H'])).toBeNull();
+    expect(carryStep(['H', 'H', 'O'], [])).toBeNull();
+    expect(carryStep([], ['H', 'H'])).toBeNull();
+    expect(carryStep(['H', 'O'], ['C', 'C', 'C'])).toBeNull();
   });
 });

@@ -1,6 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import { CONFIG_DEFAULTS } from './config.ts';
-import { createGait, createPose, poseOf, stepArms, stepGait, type GaitParams } from './gait.ts';
+import {
+  createGait,
+  createPose,
+  GESTURE_NONE,
+  GESTURE_REACH,
+  GESTURE_TOSS,
+  poseOf,
+  startGesture,
+  stepArms,
+  stepGait,
+  type GaitParams,
+} from './gait.ts';
 
 const P: GaitParams = CONFIG_DEFAULTS.character;
 
@@ -139,6 +150,36 @@ describe('gait', () => {
     expect(poseOf(g, P, createPose()).leftArm).toBeCloseTo(-P.airRaise, 1);
     const h = createGait();
     for (let i = 0; i < 120; i++) stepArms(h, true, 0, true, 1 / 60, P);
+    expect(poseOf(h, P, createPose()).leftArm).toBeCloseTo(-P.holdRaise, 1);
+  });
+
+  it('reaches down for an atom and comes back up, once', () => {
+    const g = createGait();
+    startGesture(g, GESTURE_REACH);
+    const half = Math.round((P.gestureDuration / 2) * 60);
+    for (let i = 0; i < half; i++) stepArms(g, false, 0, false, 1 / 60, P);
+    const low = poseOf(g, P, createPose());
+    expect(low.leftArm).toBeCloseTo(-P.reachRaise, 1);
+    expect(low.rightArm).toBeCloseTo(low.leftArm);
+    expect(low.bob).toBeCloseTo(-P.reachDip, 2);
+    expect(low.scaleY).toBeLessThan(0.95);
+    for (let i = 0; i < half + 2; i++) stepArms(g, false, 0, false, 1 / 60, P);
+    expect(g.gesture).toBe(GESTURE_NONE);
+    expect(poseOf(g, P, createPose()).leftArm).toBeCloseTo(0);
+  });
+
+  it('flicks the arms up for a toss, and leaves a held compound alone', () => {
+    const g = createGait();
+    startGesture(g, GESTURE_TOSS);
+    const half = Math.round((P.gestureDuration / 2) * 60);
+    for (let i = 0; i < half; i++) stepArms(g, false, 0, false, 1 / 60, P);
+    const up = poseOf(g, P, createPose());
+    expect(up.leftArm).toBeCloseTo(-P.tossRaise, 1);
+    expect(up.bob).toBeCloseTo(0);
+    const h = createGait();
+    for (let i = 0; i < 120; i++) stepArms(h, true, 0, false, 1 / 60, P);
+    startGesture(h, GESTURE_REACH);
+    for (let i = 0; i < half; i++) stepArms(h, true, 0, false, 1 / 60, P);
     expect(poseOf(h, P, createPose()).leftArm).toBeCloseTo(-P.holdRaise, 1);
   });
 });

@@ -20,7 +20,16 @@ import {
 import { CONFIG } from '../core/config.ts';
 import { speedOf, stepController, type ControllerState } from '../core/controller.ts';
 import type { FormClock } from '../core/forming.ts';
-import { createPose, poseOf, stepArms, stepGait, type GaitState } from '../core/gait.ts';
+import {
+  createPose,
+  GESTURE_REACH,
+  GESTURE_TOSS,
+  poseOf,
+  startGesture,
+  stepArms,
+  stepGait,
+  type GaitState,
+} from '../core/gait.ts';
 import { createIntent, moveIntent, type InputState } from '../core/input.ts';
 import {
   airLift,
@@ -32,6 +41,7 @@ import {
 } from '../core/ledge.ts';
 import { steer, type Stick, type WalkTarget } from '../core/steering.ts';
 import { CHARACTER_COLOR, EYE_COLOR } from '../core/palette.ts';
+import { useAppStore } from '../state/store.ts';
 
 /** Longest frame step fed to the controller and gait, so a background tab does not jump. */
 const MAX_DT = 0.1;
@@ -56,7 +66,9 @@ export const CHARACTER_FRAME_PRIORITY = -1;
  * keeps moving into that face (walking or a walk target) climbs it: up the wall hand over hand,
  * then a hop over the lip. Letting go drops it.
  * The arms go up and out for each hop or fall, reach up the wall in a climb, and hold a formed
- * compound up over the head while Combine shows one (`stepArms`).
+ * compound up over the head while Combine shows one (`stepArms`). When the carry grows it
+ * reaches down for the atom, and when it shrinks it tosses one away (`startGesture`; not with
+ * reduced motion).
  */
 export function Character({
   controller,
@@ -124,6 +136,17 @@ export function Character({
       for (const d of [skin, ink, armGeometry, footGeometry]) d.dispose();
     },
     [skin, ink, armGeometry, footGeometry],
+  );
+
+  // Picking up reaches down, dropping tosses: once per change to the carry, outside the frame.
+  useEffect(
+    () =>
+      useAppStore.subscribe((s, prev) => {
+        const by = s.combine.carry.length - prev.combine.carry.length;
+        if (by === 0 || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+        startGesture(gait, by > 0 ? GESTURE_REACH : GESTURE_TOSS);
+      }),
+    [gait],
   );
 
   useFrame((_, delta) => {

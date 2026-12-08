@@ -44,6 +44,36 @@ export function orbSlots(counts: readonly number[], p: OrbParams, out: Float32Ar
   return k;
 }
 
+/** Index, in `orbSlots` order, of the newest atom of stack `stack` (its last). */
+export function stackTop(counts: readonly number[], stack: number): number {
+  let k = -1;
+  for (let i = 0; i <= stack; i++) k += counts[i]!;
+  return k;
+}
+
+/**
+ * Scale (0–1, overshooting a little) of an orb `t` seconds after it was picked up: nothing for
+ * `delay`, while the figure reaches down for it, then it pops out over `grow` seconds.
+ */
+export function orbAppear(t: number, delay: number, grow: number): number {
+  const u = grow > 0 ? Math.min(1, (t - delay) / grow) : 1;
+  if (u <= 0) return 0;
+  // "Back out": past 1 by a tenth, then settling on it.
+  return 1 + 2.70158 * (u - 1) ** 3 + 1.70158 * (u - 1) ** 2;
+}
+
+/**
+ * A dropped orb's toss at `u` (0–1 of its flight), into `out` as [rise, drift back, scale]:
+ * up and over an arc `height` tall while drifting `height` further behind the figure, shrinking
+ * to nothing as it comes down.
+ */
+export function orbToss(u: number, height: number, out: Float32Array): Float32Array {
+  out[0] = height * 4 * u * (1 - u);
+  out[1] = height * u;
+  out[2] = 1 - u * u;
+  return out;
+}
+
 /** Where the orbs' group is, easing after the figure; `moving` keeps frames coming. */
 export interface OrbFollow {
   x: number;

@@ -103,6 +103,14 @@ export const CONFIG_DEFAULTS = {
     /** Climbing a cliff face: arms raised this far, each reaching this much more in turn. */
     climbRaise: 2.6,
     climbReach: 0.45,
+    /**
+     * One-shot gestures, each `gestureDuration` s: reaching down for an atom (arms forward and
+     * down, radians; body dip, units) and tossing one away (arms flick up, radians).
+     */
+    gestureDuration: 0.36,
+    reachRaise: 1.1,
+    reachDip: 0.05,
+    tossRaise: 2.3,
     /** Controller (see `core/controller.ts`): top speed in units/s and the Shift fraction. */
     moveSpeed: 2.6,
     slowFactor: 0.4,
@@ -193,6 +201,10 @@ export const CONFIG_DEFAULTS = {
     orbFollow: 6,
     /** Share of the figure's walk bob the orbs repeat (none with reduced motion). */
     orbBob: 1.6,
+    /** A picked-up orb pops out over `orbPop` s; a dropped one is tossed `orbTossHeight` up over `orbTossTime` s. */
+    orbPop: 0.2,
+    orbTossTime: 0.4,
+    orbTossHeight: 0.22,
     /** Dim of the faintest suggested tile while carrying (0 bright … 1 as a filtered-out tile). */
     suggestDim: 0.6,
     /** The formed model (`core/forming.ts`): its centre's height, fitted radius and scale cap. */
@@ -284,6 +296,10 @@ export const CONFIG_RANGES: { [G in ConfigGroup]: { [K in keyof Config[G]]: Rang
     airSettleRate: { min: 1, max: 30, step: 0.5 },
     climbRaise: { min: 0, max: 3.14, step: 0.05 },
     climbReach: { min: 0, max: 1.5, step: 0.05 },
+    gestureDuration: { min: 0.1, max: 1.5, step: 0.02 },
+    reachRaise: { min: 0, max: 3.14, step: 0.05 },
+    reachDip: { min: 0, max: 0.3, step: 0.01 },
+    tossRaise: { min: 0, max: 3.14, step: 0.05 },
     moveSpeed: { min: 0.5, max: 8, step: 0.1 },
     slowFactor: { min: 0.1, max: 1, step: 0.05 },
     accelRate: { min: 1, max: 30, step: 0.5 },
@@ -344,6 +360,9 @@ export const CONFIG_RANGES: { [G in ConfigGroup]: { [K in keyof Config[G]]: Rang
     orbRows: { min: 1, max: 8, step: 1 },
     orbFollow: { min: 1, max: 30, step: 0.5 },
     orbBob: { min: 0, max: 4, step: 0.1 },
+    orbPop: { min: 0, max: 1, step: 0.02 },
+    orbTossTime: { min: 0.05, max: 1.5, step: 0.05 },
+    orbTossHeight: { min: 0, max: 1, step: 0.01 },
     suggestDim: { min: 0, max: 1, step: 0.01 },
     formLift: { min: 0.4, max: 2.5, step: 0.01 },
     formRadius: { min: 0.1, max: 1, step: 0.01 },

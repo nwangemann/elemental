@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { createOrbFollow, orbSlots, snapOrbFollow, stepOrbFollow, type OrbParams } from './orbs.ts';
+import {
+  createOrbFollow,
+  orbAppear,
+  orbSlots,
+  orbToss,
+  snapOrbFollow,
+  stackTop,
+  stepOrbFollow,
+  type OrbParams,
+} from './orbs.ts';
 
 const P: OrbParams = {
   orbDistance: 0.5,
@@ -76,5 +85,36 @@ describe('stepOrbFollow', () => {
     f.moving = true;
     snapOrbFollow(f, 2, 1, 3, 1);
     expect(f).toEqual({ x: 2, y: 1, z: 3, heading: 1, moving: false });
+  });
+});
+
+describe('a picked-up or dropped orb', () => {
+  it('finds the newest atom of a stack in slot order', () => {
+    expect(stackTop([2, 1, 3], 0)).toBe(1);
+    expect(stackTop([2, 1, 3], 1)).toBe(2);
+    expect(stackTop([2, 1, 3], 2)).toBe(5);
+  });
+
+  it('stays hidden through the reach, then pops out a little past full size and settles', () => {
+    expect(orbAppear(0, 0.18, 0.2)).toBe(0);
+    expect(orbAppear(0.18, 0.18, 0.2)).toBe(0);
+    const sizes = Array.from({ length: 21 }, (_, i) => orbAppear(0.18 + i * 0.01, 0.18, 0.2));
+    expect(Math.max(...sizes)).toBeGreaterThan(1.05);
+    expect(Math.max(...sizes)).toBeLessThan(1.15);
+    expect(sizes.at(-1)).toBeCloseTo(1);
+    expect(orbAppear(5, 0.18, 0.2)).toBeCloseTo(1);
+    expect(orbAppear(0, 0, 0)).toBe(1);
+  });
+
+  it('tosses up and back on an arc, shrinking to nothing', () => {
+    const out = new Float32Array(3);
+    expect([...orbToss(0, 0.2, out)]).toEqual([0, 0, 1]);
+    orbToss(0.5, 0.2, out);
+    expect(out[0]).toBeCloseTo(0.2);
+    expect(out[1]).toBeCloseTo(0.1);
+    orbToss(1, 0.2, out);
+    expect(out[0]).toBeCloseTo(0);
+    expect(out[1]).toBeCloseTo(0.2);
+    expect(out[2]).toBe(0);
   });
 });
