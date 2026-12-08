@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 0.5.0 — 2026-12-08
+
+A table you can hear.
+
 - Footsteps that change with the family underfoot: metals clink, gases puff, the ground beside the table thuds, and landing from a hop or a leap is a heavier step.
 - Every tile chimes as it wakes: hydrogen highest, each heavier element lower down a five-note scale, so any walk makes a tune, and each family has its own voice (metals ring like bells, noble gases hum).
 - Sound, off until you ask for it: a Sound button under the title and the M key switch it on, and the choice is remembered. It is made in the browser as it plays, so there are no audio files, and nothing audio is downloaded or started before the first switch-on.
