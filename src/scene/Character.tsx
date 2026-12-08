@@ -44,6 +44,7 @@ import {
   stepLedge,
   type LedgeState,
 } from '../core/ledge.ts';
+import { createReact, stepReact } from '../core/reactions.ts';
 import { steer, type Stick, type WalkTarget } from '../core/steering.ts';
 import { CHARACTER_COLOR, EYE_COLOR } from '../core/palette.ts';
 import { SOUND_BUS } from '../audio/bus.ts';
@@ -80,7 +81,10 @@ export const CHARACTER_FRAME_PRIORITY = -1;
  * reduced motion). A fly-to is a leap (`core/leap.ts`): arms up as it leaves, out to the sides as
  * it comes down. While a lens or a Combine context moves the tile it stands on, it holds its arms
  * out to balance (`footingMoves`; not with reduced motion). Left standing, it looks around or
- * waves every few seconds (the gait's idle acts; not with reduced motion).
+ * waves every few seconds (the gait's idle acts; not with reduced motion). A few tiles answer it
+ * (`core/reactions.ts`, ADR 23): walking onto a gas lighter than air it floats up in a slow hop,
+ * onto anything denser than lead it stomps, every landing is lighter or heavier to match, and an
+ * element with no stable isotope sets off a burst of ticks, each a small shiver.
  */
 export function Character({
   controller,
@@ -119,6 +123,7 @@ export function Character({
   const intent = useMemo(() => createIntent(), []);
   const climb = useMemo(() => createClimb(), []);
   const footing = useMemo(() => createFooting(), []);
+  const react = useMemo(() => createReact(standingOn(ledge)), [ledge]);
   const reduced = useMemo(
     () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false,
     [],
@@ -197,8 +202,9 @@ export function Character({
     if (blocked && !climbing && ledge.mode !== LEDGE_HOP) {
       climbing = startClimb(climb, intent.x, intent.z);
     }
-    // A hop lands on the tile it was aimed at, however long it is in the air.
-    if (ledge.mode === LEDGE_HOP && ledge.on !== GROUND) {
+    // A hop lands on the tile it was aimed at, however long it is in the air. A reaction's hop
+    // on the spot holds nobody: the figure can walk off mid-float.
+    if (ledge.mode === LEDGE_HOP && ledge.on !== GROUND && !ledge.inPlace) {
       holdOnHop(controller, fromX, fromZ, ledge.on);
     }
     const support = leapAt < 0 ? surfaceAt(controller.x, controller.z) : leapTile;
@@ -211,6 +217,16 @@ export function Character({
     const lift = ledge.mode === LEDGE_STAND || ledge.mode === LEDGE_CLIMB ? -1 : airLift(ledge, p);
     const stride = gait.phase;
     stepLedge(ledge, support, floor, dt, p, rise, climbing ? heightOf(climb.tile) : -1);
+    // The tile's own answer (ADR 23): a float or a stomp when walked onto, a lighter or heavier
+    // landing, a burst of ticks.
+    stepReact(
+      react,
+      ledge,
+      lift >= 0 && ledge.mode === LEDGE_STAND,
+      !reduced,
+      dt,
+      CONFIG.reactions,
+    );
     // The walk cycle pauses in the air and paces a climb.
     const onWall = ledge.mode === LEDGE_CLIMB;
     if (onWall) stepGait(gait, p.climbSpeed, dt, p);
@@ -221,7 +237,7 @@ export function Character({
     // Sound (ADR 22), when its engine has loaded: each foot that comes down, softer at a slow
     // walk, and one heavier step for landing from a hop, a fall or a leap. A climb is silent.
     if (SOUND_BUS.step && ledge.mode === LEDGE_STAND) {
-      if (lift >= 0) SOUND_BUS.step(on, 1 + LANDING_WEIGHT * lift);
+      if (lift >= 0) SOUND_BUS.step(on, (1 + LANDING_WEIGHT * lift) * (react.weight || 1));
       else if (footfall(stride, gait.phase))
         SOUND_BUS.step(on, SOFT_STEP + (1 - SOFT_STEP) * gait.blend);
     }

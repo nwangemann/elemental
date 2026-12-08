@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Some tiles now answer the figure, each because of a number in the element's data. Walk onto a gas lighter than air (hydrogen, helium, neon) and it drifts up in a slow, soft hop. Walk onto a metal denser than lead (gold, osmium, uranium and more) and it stomps, landing heavy. Step on an element with no stable isotope (technetium, promethium, polonium and beyond) and a burst of ticks shivers through it, then dies away. Landing on any of these tiles from a hop or a leap is lighter or heavier to match. With reduced motion there are no extra hops or shivers.
+
 ## 0.5.0 — 2026-12-08
 
 A table you can hear.

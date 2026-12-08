@@ -233,7 +233,7 @@ export const CONFIG_DEFAULTS = {
     tickCount: 9,
     tickGap: 0.07,
     tickGrow: 1.35,
-    tickShiver: 0.03,
+    tickShiver: 0.05,
   },
   combine: {
     /** Carried atoms' orbs (`core/orbs.ts`): radius, and where the stacks float. */
