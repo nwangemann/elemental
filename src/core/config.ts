@@ -282,6 +282,12 @@ export const CONFIG_DEFAULTS = {
     arcLife: 3,
     arcFade: 1,
   },
+  particles: {
+    /** Family particles (`core/particles.ts`, ADR 24): how many can be alive at once. */
+    pool: 96,
+    /** Multiplies every family's burst and trickle; 0 switches particles off. */
+    amount: 1,
+  },
 };
 
 export type Config = typeof CONFIG_DEFAULTS;
@@ -468,6 +474,10 @@ export const CONFIG_RANGES: { [G in ConfigGroup]: { [K in keyof Config[G]]: Rang
     arcDraw: { min: 0, max: 3, step: 0.05 },
     arcLife: { min: 0.5, max: 10, step: 0.1 },
     arcFade: { min: 0, max: 5, step: 0.1 },
+  },
+  particles: {
+    pool: { min: 0, max: 256, step: 1 },
+    amount: { min: 0, max: 3, step: 0.05 },
   },
 };
 
