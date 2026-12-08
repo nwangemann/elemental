@@ -37,6 +37,7 @@ import { TileActivator } from './TileActivator.tsx';
 import { TileRings } from './TileRings.tsx';
 import { TileStepper } from './TileStepper.tsx';
 import { Tiles } from './Tiles.tsx';
+import { Particles, type ParticleFlag } from './Particles.tsx';
 import { useConfigVersion } from './useConfigVersion.ts';
 import { useKeyboardInput } from './useKeyboardInput.ts';
 import { createFormClock } from '../core/forming.ts';
@@ -87,6 +88,7 @@ export function Scene({ onPerf }: { onPerf?: (report: Readonly<PerfReport>) => v
     [controller, ledge],
   );
   const formClock = useMemo(() => createFormClock(), []);
+  const particles = useMemo<ParticleFlag>(() => ({ moving: false }), []);
   // Stays true once Combine has opened, so closing it hides the orbs without unloading them.
   const combineOpen = useAppStore((s) => s.combine.open);
   const [combineOpened, setCombineOpened] = useState(combineOpen);
@@ -137,6 +139,7 @@ export function Scene({ onPerf }: { onPerf?: (report: Readonly<PerfReport>) => v
           shown={shownDim}
         />
         <TileRings key={`rings-${version}`} activation={activation} />
+        <Particles key={`particles-${version}`} activation={activation} flag={particles} />
         <Labels key={`labels-${version}`} activation={activation} dim={shownDim} />
         <Character
           key={`character-${version}`}
@@ -180,6 +183,7 @@ export function Scene({ onPerf }: { onPerf?: (report: Readonly<PerfReport>) => v
           era={era}
           orbs={orbs}
           form={formClock}
+          particles={particles}
         />
       </Canvas>
       <Joystick stick={stick} />

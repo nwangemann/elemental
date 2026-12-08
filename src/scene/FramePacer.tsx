@@ -13,6 +13,7 @@ import type { Stick, WalkTarget } from '../core/steering.ts';
 import type { FormClock } from '../core/forming.ts';
 import type { OrbFollow } from '../core/orbs.ts';
 import { useAppStore } from '../state/store.ts';
+import type { ParticleFlag } from './Particles.tsx';
 
 const STILL = 1e-3;
 const POSE_EPS = 1e-4;
@@ -40,6 +41,7 @@ export function FramePacer({
   era,
   orbs,
   form,
+  particles,
 }: {
   pacer: Pacer;
   controller: ControllerState;
@@ -55,6 +57,8 @@ export function FramePacer({
   orbs: OrbFollow;
   /** Set while a compound is forming or its table arcs still show. */
   form: FormClock;
+  /** Set while a burst of family particles is in the air. */
+  particles: ParticleFlag;
 }) {
   const invalidate = useThree((s) => s.invalidate);
   const pose = useMemo(() => new Float64Array(7), []);
@@ -101,6 +105,7 @@ export function FramePacer({
       phase.moving ||
       orbs.moving ||
       form.moving ||
+      particles.moving ||
       era.moved ||
       era.moving;
     const wait = stepPacer(pacer, delta, busy, CONFIG.pacing);

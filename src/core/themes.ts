@@ -64,7 +64,7 @@ export const THEMES: Readonly<Record<Category, Theme>> = {
       pulse: 0.6,
     },
     // Warm sparks thrown up, falling back.
-    [14, 5, 1.6, 0.6, -4, 0.7, 0.022, '#ffd27a'],
+    [14, 5, 1.6, 0.6, -4, 0.7, 0.04, '#ff9a2e'],
   ),
   'alkaline-earth': family(
     'alkaline-earth',
@@ -76,7 +76,7 @@ export const THEMES: Readonly<Record<Category, Theme>> = {
       pulse: 0,
     },
     // Pale dust puffed out low, settling.
-    [10, 1.5, 0.5, 0.9, -0.8, 1.1, 0.03, '#f3efe2'],
+    [10, 1.5, 0.5, 0.9, -0.8, 1.1, 0.05, '#ffffff'],
   ),
   transition: family(
     'transition',
@@ -88,7 +88,7 @@ export const THEMES: Readonly<Record<Category, Theme>> = {
       pulse: 0,
     },
     // A few bright glints.
-    [5, 0.8, 0.25, 0.5, 0, 0.6, 0.018, '#ffffff'],
+    [5, 0.8, 0.25, 0.5, 0, 0.6, 0.03, '#ffffff'],
   ),
   'post-transition': family(
     'post-transition',
@@ -100,7 +100,7 @@ export const THEMES: Readonly<Record<Category, Theme>> = {
       pulse: 0,
     },
     // Fewer, duller glints.
-    [3, 0.5, 0.2, 0.5, 0, 0.6, 0.016, '#e8eef5'],
+    [3, 0.5, 0.2, 0.5, 0, 0.6, 0.028, '#dfe9f5'],
   ),
   metalloid: family(
     'metalloid',
@@ -112,7 +112,7 @@ export const THEMES: Readonly<Record<Category, Theme>> = {
       pulse: 0,
     },
     // Slow crystal motes.
-    [6, 1.2, 0.35, 0.3, 0, 1.4, 0.02, '#bff3ea'],
+    [6, 1.2, 0.35, 0.3, 0, 1.4, 0.035, '#3fd8c2'],
   ),
   nonmetal: family(
     'nonmetal',
@@ -124,7 +124,7 @@ export const THEMES: Readonly<Record<Category, Theme>> = {
       pulse: 0.25,
     },
     // Light motes drifting up.
-    [8, 2, 0.3, 0.5, 0.25, 1.8, 0.018, '#d9ffc4'],
+    [8, 2, 0.3, 0.5, 0.25, 1.8, 0.03, '#7be04a'],
   ),
   halogen: family(
     'halogen',
@@ -135,8 +135,8 @@ export const THEMES: Readonly<Record<Category, Theme>> = {
       glow: 0.4,
       pulse: 0.35,
     },
-    // Slow, larger puffs of vapour in the family colour.
-    [10, 3, 0.2, 0.7, 0.3, 2.2, 0.05],
+    // Slow, larger puffs of coloured vapour.
+    [10, 3, 0.2, 0.7, 0.3, 2.2, 0.07, '#e0465f'],
   ),
   'noble-gas': family(
     'noble-gas',
@@ -149,7 +149,7 @@ export const THEMES: Readonly<Record<Category, Theme>> = {
       pulse: 0.08,
     },
     // Glowing motes held over the tile.
-    [8, 2.5, 0.15, 0.8, 0.05, 2.4, 0.024, '#e3d1ff'],
+    [8, 2.5, 0.15, 0.8, 0.05, 2.4, 0.04, '#a06bff'],
   ),
   lanthanide: family(
     'lanthanide',
@@ -162,7 +162,7 @@ export const THEMES: Readonly<Record<Category, Theme>> = {
       pulse: 0,
     },
     // Pink glints.
-    [6, 1, 0.3, 0.5, 0, 0.7, 0.018, '#ffd0ee'],
+    [6, 1, 0.3, 0.5, 0, 0.7, 0.03, '#ff6ec7'],
   ),
   actinide: family(
     'actinide',
@@ -175,7 +175,7 @@ export const THEMES: Readonly<Record<Category, Theme>> = {
       pulse: 0.7,
     },
     // Fast, straight rays.
-    [12, 4, 2.4, 1, 0, 0.35, 0.016, '#c8ff9e'],
+    [12, 4, 2.4, 1, 0, 0.35, 0.03, '#6dff2e'],
   ),
 };
 

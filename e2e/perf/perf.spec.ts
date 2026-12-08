@@ -180,7 +180,9 @@ test('frame work while the colour lens eases', async ({ page }) => {
   };
   console.log(`perf:tint ${JSON.stringify(result)}`);
   expect(result.frames).toBeGreaterThan(60);
-  expect(result.drawCalls).toBe(11);
+  // 11 for the scene, and one more whenever a family particle is in the air (ADR 24).
+  expect(result.drawCalls).toBeGreaterThanOrEqual(11);
+  expect(result.drawCalls).toBeLessThanOrEqual(12);
   expect(result.p95Ms).toBeLessThan(8);
 });
 
@@ -215,7 +217,9 @@ test('frame work while the temperature lens sweeps', async ({ page }) => {
   };
   console.log(`perf:temp ${JSON.stringify(result)}`);
   expect(result.frames).toBeGreaterThan(60);
-  expect(result.drawCalls).toBe(11);
+  // 11 for the scene, and one more whenever a family particle is in the air (ADR 24).
+  expect(result.drawCalls).toBeGreaterThanOrEqual(11);
+  expect(result.drawCalls).toBeLessThanOrEqual(12);
   expect(result.p95Ms).toBeLessThan(8);
 });
 
@@ -250,7 +254,9 @@ test('frame work while the discovery timeline sweeps', async ({ page }) => {
   };
   console.log(`perf:era ${JSON.stringify(result)}`);
   expect(result.frames).toBeGreaterThan(60);
-  expect(result.drawCalls).toBe(11);
+  // 11 for the scene, and one more whenever a family particle is in the air (ADR 24).
+  expect(result.drawCalls).toBeGreaterThanOrEqual(11);
+  expect(result.drawCalls).toBeLessThanOrEqual(12);
   expect(result.p95Ms).toBeLessThan(8);
 });
 
@@ -282,7 +288,9 @@ test('frame work while the timeline plays', async ({ page }) => {
   };
   console.log(`perf:play ${JSON.stringify(result)}`);
   expect(result.frames).toBeGreaterThan(60);
-  expect(result.drawCalls).toBe(11);
+  // 11 for the scene, and one more whenever a family particle is in the air (ADR 24).
+  expect(result.drawCalls).toBeGreaterThanOrEqual(11);
+  expect(result.drawCalls).toBeLessThanOrEqual(12);
   expect(result.p95Ms).toBeLessThan(8);
 });
 

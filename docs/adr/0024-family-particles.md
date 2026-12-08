@@ -20,7 +20,7 @@ One particle system, in `src/core/particles.ts`, with a preset per family on its
 - **When.** A burst the moment a tile wakes under the figure, from the tile's top. While the figure stays, a sparse trickle keeps the tile alive. Leaving stops the trickle; particles already in the air finish their lives.
 - **Presets are data.** Each family's theme (`core/themes.ts`) carries one: how many in a burst and per second after, how fast they leave and how widely, the pull on them (down for sparks and dust, up for vapour), how long they live, how big they are and their colour. The system has no family names in it. Hero overrides for single elements will be able to carry a preset of their own.
 - **What each family suggests.** Alkali metals throw warm sparks that fall back. Alkaline earths puff pale dust that settles. Transition and post-transition metals give a few bright glints. Metalloids shed slow crystal motes. Nonmetals let light motes drift up. Halogens raise slow, larger puffs of coloured vapour. Noble gases hold glowing motes over the tile. Lanthanides glint pink. Actinides throw fast, straight rays. These are looks, like the surfaces: they suggest a family, they do not measure anything, and they are separate from the reactions that are read from the data (ADR 23).
-- **Drawing.** One pooled `InstancedMesh` of tiny low-poly solids in a plain unlit material with a colour per instance. A particle fades by shrinking, so nothing is transparent and nothing needs sorting. The scene already ships every three class this uses. The mesh draws only while particles are alive: one more draw call then, none at rest.
+- **Drawing.** One pooled `InstancedMesh` of tiny low-poly solids in a plain unlit material with a colour per instance. A particle fades by shrinking, so nothing is transparent and nothing needs sorting. The scene already ships every three class this uses. The mesh draws only while particles are alive: one more draw call whenever a particle is in the air, none otherwise (a quiet family between two trickled particles, the ground beside the table, reduced motion).
 - **Pacing.** A burst counts as motion and keeps frames coming for its life, about a second. The trickle does not: it is stepped at whatever rate frames arrive, like the active tile's glow, so a figure left standing still lets the scene sleep.
 - **Reduced motion.** No particles at all.
 - **Left out.** Hero overrides and character emotes (still in the backlog), particles for reactions or for Combine, collisions with tiles or the figure, and a quality switch: a pool this small costs the GPU next to nothing, and the resolution governor already protects slow devices.
@@ -28,7 +28,7 @@ One particle system, in `src/core/particles.ts`, with a preset per family on its
 ## Consequences
 
 - No new dependency and no new data source.
-- The scene's draw-call count is no longer one number: 11 at rest, 12 while particles are alive. The performance tests assert both.
+- The scene's draw-call count is no longer one number: 11, and 12 whenever a particle is in the air. The performance tests accept both and nothing else.
 - Adding or retuning a family's particles means changing numbers in its theme; `?tune` scales the amount for every family at once.
 - ADR 3 is amended to make room in the bundle.
 - How the families read (different from each other at a walk, not distracting beside the panel) is judged by eye.
