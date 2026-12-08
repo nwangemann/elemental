@@ -67,3 +67,5 @@ Element reactions (ADR 23) are estimated at about 1.2 KB gzipped: 0.5 KB of rule
 The last cheap trim was taken first. `compound-shapes.json` now stores each coordinate as a whole number of hundredths of an ångström instead of a decimal (`-281`, not `-2.81`); `inAngstrom` (`core/forming.ts`) divides them back as the forming chunk loads, giving the same values as before. Shapes 5.0 → 4.7 KB, total 329.1 KB.
 
 That does not cover the phase, so the total ceiling rises to 331 KB and drops back to just above the measured total when the phase is built. The shell ceiling (76 KB) and the 450 KB budget are unchanged. No cheap trim is left on the list; the next one has to be looked for.
+
+Built (2026-12-08): reactions came to 0.9 KB, less than estimated, 0.2 KB of it in the lazy `engine` chunk. The total is 330.0 KB and the shell 73 KB. The ceiling goes back to 330 KB, where it stood before the phase: the trim paid for part of it. That leaves under half a kilobyte, so the next feature trims first or raises the ceiling on purpose.

@@ -31,5 +31,9 @@ Reactions are rules over the committed element data, computed in `src/core/react
 
 - No new data and no new dependency; two reference values (the density of air, the stable-isotope rule) are recorded in `docs/data-sources.md`.
 - The set of reacting elements changes if the data does: a refreshed density moves an element across a threshold without anyone editing a list. Tests pin today's sets so such a change is noticed.
-- Reactions cost bytes at a time when the bundle is at its ceiling; ADR 3 is amended to make room.
+- Built, reactions are 0.9 KB of gzipped JavaScript, 0.2 KB of it sound in the engine's lazy chunk. ADR 3 was amended to make room and its ceiling is back where it was.
+- Today 3 elements float with a hop (hydrogen, helium, neon), 16 stomp with one, and 37 tick; uranium, neptunium, plutonium and four more actinides do both of the last two.
+- A reaction hop keeps its tile awake: the ledge counts a hop on the spot as standing (`standingOn`), so the panel, the chime and the tile's glow do not blink while the figure is in the air over it.
+- Frame work is unchanged (0.3 ms median); a reaction draws nothing new.
+- Tests cover the rules, the timing and that the sounds are created (exactly nine ticks and one thump on uranium, none on iron). The figure was watched frame by frame in a headless browser; whether the reactions feel right, and how they sound, has not been judged by a person.
 - How the reactions feel (heights, timings, how often a tick comes) is judged by eye and ear and tuned through `?tune`.
