@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 0.6.0 — 2026-12-08
+
+A table that answers back.
+
 - Some tiles now answer the figure, each because of a number in the element's data. Walk onto a gas lighter than air (hydrogen, helium, neon) and it drifts up in a slow, soft hop. Walk onto a metal denser than lead (gold, osmium, uranium and more) and it stomps, landing heavy. Step on an element with no stable isotope (technetium, promethium, polonium and beyond) and a burst of ticks shivers through it, then dies away. Landing on any of these tiles from a hop or a leap is lighter or heavier to match. With reduced motion there are no extra hops or shivers.
 - With sound on, each of those reactions is heard: a soft rising tone for a float, a low thump under a heavy landing and a click for every tick.
 - Combine now points the way with light. While the tray is open, every tile that leads to a compound glows, brighter the more everyday compounds it leads to, and the glow follows what you carry: pick up two hydrogens and carbon and oxygen light up. The tiles that lead nowhere still dim, more gently than before. The tray says the same in words and names the brightest tiles, so the glow is never the only clue. With reduced motion the glow is a steady light.
