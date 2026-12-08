@@ -25,6 +25,8 @@ const SUPER = 4;
 /** Field reach beyond the edge, in atlas pixels; also each cell's padding. */
 const SPREAD = 6;
 const ATLAS_WIDTH = 512;
+/** Metrics are written to four decimals of an em: a fiftieth of an atlas pixel, and fewer bytes. */
+const round4 = (v: number): number => Math.round(v * 1e4) / 1e4;
 
 const labels = [...elements.map((e) => e.symbol), ...elements.map((e) => String(e.number))];
 const chars = [...new Set(labels.join(''))].toSorted();
@@ -112,12 +114,12 @@ try {
     const { bytes } = encodeField(field, r.width * SUPER, r.height * SUPER, SUPER, SPREAD);
     cells.push({ x, y, r, bytes });
     glyphs[r.ch] = {
-      advance: r.advance,
+      advance: round4(r.advance),
       plane: [
-        -r.originX / EM,
-        -(r.height - r.originY) / EM,
-        (r.width - r.originX) / EM,
-        r.originY / EM,
+        round4(-r.originX / EM),
+        round4(-(r.height - r.originY) / EM),
+        round4((r.width - r.originX) / EM),
+        round4(r.originY / EM),
       ],
       atlas: [x, y, r.width, r.height],
     };
@@ -140,10 +142,12 @@ try {
     height,
     em: EM,
     spread: SPREAD,
-    ascent: measured.ascent,
-    descent: measured.descent,
+    ascent: round4(measured.ascent),
+    descent: round4(measured.descent),
     glyphs: Object.fromEntries(Object.entries(glyphs).toSorted(([a], [b]) => (a < b ? -1 : 1))),
-    kerning: measured.kerning,
+    kerning: Object.fromEntries(
+      Object.entries(measured.kerning).map(([pair, k]) => [pair, round4(k)]),
+    ),
   };
   await writeFile(OUT_PNG, encodeGreyPng(pixels, ATLAS_WIDTH, height));
   await writeFile(OUT_JSON, `${JSON.stringify(metrics, null, 2)}\n`);

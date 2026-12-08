@@ -20,4 +20,5 @@ Alternatives: path routes (`/Au`) need server rewrites on static hosting; pushin
 
 - The palette ships in the chunk shared with the panel and the element data, not in the shell.
 - The teleport is instant; a hop and a "poof" are visual extras for the effects phase.
+- **Amendment (2026-12-08): a fly-to is a leap.** The cut read as the figure vanishing. `FlightHandler` now starts a leap (`core/leap.ts`): one long hop of `core/ledge.ts` from where the figure stands to the tile's centre, 0.45 s for a neighbouring tile and up to 1.3 s across the table, arms up as it leaves and out to the sides as it comes down. Its travel is eased at both ends, because the camera follows on a spring and would otherwise still be on its way when the figure lands. The request, the store and the tile waking on arrival are unchanged, and no tile on the way wakes, since nothing is stood on. Keys and taps wait until it has landed. With reduced motion the fly-to is still a cut.
 - Rapid scripted hash changes can be coalesced by the browser; a person editing the address bar is unaffected.

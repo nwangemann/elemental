@@ -47,3 +47,7 @@ Combine's scale ladder left the total at 327 KB, exactly the ceiling. The genera
 - **Crystal bonds found, not stored.** A crystal chunk's bond list was longer than its atoms. `compound-shapes.json` now stores, per crystal, the longest bond for each element pair (the same rules the data script cut with), and `crystalBonds` (`core/forming.ts`) finds the bonds once when the forming chunk loads; a test checks every crystal gets the same bonds it was baked with. Shapes 6.3 → 5.0 KB.
 
 The total is 324 KB. The ceiling stays at 327 KB on purpose: the 3 KB between them is room for the next phase, which lowers the ceiling to just above its measured total when it is built. The shell ceiling (76 KB) and the 450 KB budget are unchanged. The scene's error boundary and its no-WebGL fallback, added the same day, took about 1 KB of that room (total 325 KB).
+
+## Amendment (2026-12-08): label metrics rounded
+
+Character motion took the total to 326 KB. The label atlas's metrics (`label-atlas.json`, which ships inside the scene chunk) are now written to four decimals of an em, a fiftieth of an atlas pixel, instead of full doubles: 0.2 KB back, with no visible change to a label. The ceilings are unchanged.

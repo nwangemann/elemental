@@ -103,6 +103,9 @@ export const CONFIG_DEFAULTS = {
     /** Climbing a cliff face: arms raised this far, each reaching this much more in turn. */
     climbRaise: 2.6,
     climbReach: 0.45,
+    /** Arms straight out to the sides (landing a leap): from hanging, radians, and blend rate 1/s. */
+    sideOut: 1.45,
+    sideRate: 10,
     /**
      * One-shot gestures, each `gestureDuration` s: reaching down for an atom (arms forward and
      * down, radians; body dip, units) and tossing one away (arms flick up, radians).
@@ -147,6 +150,14 @@ export const CONFIG_DEFAULTS = {
     microStep: 0.03,
     microHopHeight: 0.05,
     microHopDuration: 0.18,
+    /**
+     * A fly-to's leap (see `core/leap.ts`): apex, units, and length, s, of the shortest one; extra
+     * seconds per unit of distance; the longest it lasts, s.
+     */
+    leapHeight: 0.35,
+    leapDuration: 0.45,
+    leapPace: 0.05,
+    leapMax: 1.3,
     climbLimit: 0.45,
     climbSpeed: 1.5,
     /** Body squash on landing (fraction of height) and its recovery, 1/s. */
@@ -296,6 +307,8 @@ export const CONFIG_RANGES: { [G in ConfigGroup]: { [K in keyof Config[G]]: Rang
     airSettleRate: { min: 1, max: 30, step: 0.5 },
     climbRaise: { min: 0, max: 3.14, step: 0.05 },
     climbReach: { min: 0, max: 1.5, step: 0.05 },
+    sideOut: { min: 0, max: 1.57, step: 0.05 },
+    sideRate: { min: 1, max: 30, step: 0.5 },
     gestureDuration: { min: 0.1, max: 1.5, step: 0.02 },
     reachRaise: { min: 0, max: 3.14, step: 0.05 },
     reachDip: { min: 0, max: 0.3, step: 0.01 },
@@ -321,6 +334,10 @@ export const CONFIG_RANGES: { [G in ConfigGroup]: { [K in keyof Config[G]]: Rang
     microStep: { min: 0, max: 0.3, step: 0.005 },
     microHopHeight: { min: 0, max: 0.3, step: 0.005 },
     microHopDuration: { min: 0.05, max: 0.6, step: 0.01 },
+    leapHeight: { min: 0, max: 2, step: 0.05 },
+    leapDuration: { min: 0.1, max: 1.5, step: 0.01 },
+    leapPace: { min: 0, max: 0.2, step: 0.005 },
+    leapMax: { min: 0.2, max: 3, step: 0.05 },
     climbLimit: { min: 0.1, max: 2, step: 0.01 },
     climbSpeed: { min: 0.2, max: 5, step: 0.1 },
     landSquash: { min: 0, max: 0.4, step: 0.01 },

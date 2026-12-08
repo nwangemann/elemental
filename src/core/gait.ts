@@ -5,7 +5,8 @@ import { damp } from './damp.ts';
  * three arm gestures layered over it: holding a formed compound aloft (both hands up over the
  * head in a narrow V), throwing the arms up and out while hopping or falling, and reaching up a
  * cliff face hand over hand while climbing it. A one-shot gesture plays over those: a reach down
- * for an atom being picked up, or a toss for one dropped (`startGesture`). Pure and
+ * for an atom being picked up, or a toss for one dropped (`startGesture`). A fourth blend,
+ * `out`, holds the arms straight out to the sides: the end of a fly-to's leap. Pure and
  * allocation-free: `stepGait` and `stepArms` advance a state object and `poseOf` writes into a
  * pose the caller reuses every frame.
  */
@@ -42,6 +43,9 @@ export interface GaitParams {
   /** How fast the air blend rises on take-off and settles after landing, 1/s. */
   airRiseRate: number;
   airSettleRate: number;
+  /** Arms out to the sides: how far from hanging, radians, and how fast they go out, 1/s. */
+  sideOut: number;
+  sideRate: number;
   /** Climbing: arms raised this far, each reaching this much further in turn, radians. */
   climbRaise: number;
   climbReach: number;
@@ -75,6 +79,8 @@ export interface GaitState {
   air: number;
   /** 0 off the wall, 1 climbing a cliff face. */
   climb: number;
+  /** 0 arms free, 1 out to the sides. */
+  out: number;
   /** The one-shot gesture playing, and seconds into it. */
   gesture: Gesture;
   gestureTime: number;
@@ -111,6 +117,7 @@ export function createGait(): GaitState {
     hold: 0,
     air: 0,
     climb: 0,
+    out: 0,
     gesture: GESTURE_NONE,
     gestureTime: 0,
   };
@@ -152,7 +159,8 @@ export function startGesture(state: GaitState, gesture: Gesture): void {
  * overhead, and `air` (0–1, `airLift` in `core/ledge.ts`) while hopping or falling: 1 for a
  * fall or a full hop, less for a micro-hop. The air blend rises fast, so even a short hop
  * shows the arms up, and settles more slowly after landing. `climbing` is true on a cliff face.
- * Also runs the one-shot gesture's clock, ending it after `gestureDuration`.
+ * `out` (0–1) asks for the arms out to the sides. Also runs the one-shot gesture's clock, ending
+ * it after `gestureDuration`.
  */
 export function stepArms(
   state: GaitState,
@@ -161,10 +169,12 @@ export function stepArms(
   climbing: boolean,
   dt: number,
   p: GaitParams,
+  out = 0,
 ): void {
   state.hold = damp(state.hold, holding ? 1 : 0, p.holdRate, dt);
   state.air = damp(state.air, air, air > state.air ? p.airRiseRate : p.airSettleRate, dt);
   state.climb = damp(state.climb, climbing ? 1 : 0, p.airRiseRate, dt);
+  state.out = damp(state.out, out, out > state.out ? p.sideRate : p.airSettleRate, dt);
   if (state.gesture !== GESTURE_NONE) {
     state.gestureTime += dt;
     if (state.gestureTime >= p.gestureDuration) state.gesture = GESTURE_NONE;
@@ -189,11 +199,13 @@ export function poseOf(state: GaitState, p: GaitParams, out: Pose): Pose {
 
   // Holding wins over the air gesture, and both over the climb, so a hop with a compound
   // overhead keeps it held and the hop over a cliff's lip throws the arms up.
+  // Arms out to the sides take over from the air gesture and the climb, but not from a hold.
   const hold = state.hold;
-  const air = state.air * (1 - hold);
-  const climb = state.climb * (1 - hold) * (1 - state.air);
+  const side = state.out * (1 - hold);
+  const air = state.air * (1 - hold) * (1 - state.out);
+  const climb = state.climb * (1 - hold) * (1 - state.air) * (1 - state.out);
   // A one-shot gesture swells and fades over its length, in whatever the others leave free.
-  const free = 1 - hold - air - climb;
+  const free = 1 - hold - air - climb - side;
   const shot =
     state.gesture === GESTURE_NONE
       ? 0
@@ -222,7 +234,7 @@ export function poseOf(state: GaitState, p: GaitParams, out: Pose): Pose {
     p.reachRaise * reachDown +
     p.tossRaise * toss
   );
-  const spread = p.holdOut * hold + p.airOut * air;
+  const spread = p.holdOut * hold + p.airOut * air + p.sideOut * side;
   out.leftArm = raise - swing;
   out.rightArm = raise + swing;
   out.leftArmOut = spread;

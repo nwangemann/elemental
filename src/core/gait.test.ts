@@ -182,4 +182,19 @@ describe('gait', () => {
     for (let i = 0; i < half; i++) stepArms(h, true, 0, false, 1 / 60, P);
     expect(poseOf(h, P, createPose()).leftArm).toBeCloseTo(-P.holdRaise, 1);
   });
+
+  it('holds the arms out to the sides when asked, but not over a hold', () => {
+    const g = createGait();
+    for (let i = 0; i < 60; i++) stepArms(g, false, 1, false, 1 / 60, P, 1);
+    const pose = poseOf(g, P, createPose());
+    expect(pose.leftArmOut).toBeCloseTo(P.sideOut, 2);
+    expect(pose.rightArmOut).toBeCloseTo(P.sideOut, 2);
+    expect(Math.abs(pose.leftArm)).toBeLessThan(0.01);
+    expect(pose.shoulderLift).toBeLessThan(0.001);
+    for (let i = 0; i < 60; i++) stepArms(g, false, 0, false, 1 / 60, P);
+    expect(poseOf(g, P, createPose()).leftArmOut).toBeLessThan(0.01);
+    const h = createGait();
+    for (let i = 0; i < 120; i++) stepArms(h, true, 0, false, 1 / 60, P, 1);
+    expect(poseOf(h, P, createPose()).leftArmOut).toBeCloseTo(P.holdOut, 2);
+  });
 });

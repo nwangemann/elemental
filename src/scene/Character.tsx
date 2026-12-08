@@ -31,6 +31,7 @@ import {
   type GaitState,
 } from '../core/gait.ts';
 import { createIntent, moveIntent, type InputState } from '../core/input.ts';
+import { LEAP_SPREAD, stepLeap, type Leap } from '../core/leap.ts';
 import {
   airLift,
   LEDGE_CLIMB,
@@ -68,7 +69,8 @@ export const CHARACTER_FRAME_PRIORITY = -1;
  * The arms go up and out for each hop or fall, reach up the wall in a climb, and hold a formed
  * compound up over the head while Combine shows one (`stepArms`). When the carry grows it
  * reaches down for the atom, and when it shrinks it tosses one away (`startGesture`; not with
- * reduced motion).
+ * reduced motion). A fly-to is a leap (`core/leap.ts`): arms up as it leaves, out to the sides as
+ * it comes down.
  */
 export function Character({
   controller,
@@ -79,6 +81,7 @@ export function Character({
   ledge,
   gait,
   clock,
+  leap,
 }: {
   controller: ControllerState;
   input: InputState;
@@ -90,6 +93,8 @@ export function Character({
   gait: GaitState;
   /** Combine's form clock: while a compound is formed overhead, the arms hold it up. */
   clock: FormClock;
+  /** A fly-to's leap, started by `FlightHandler`; while one is on it moves the body. */
+  leap: Leap;
 }) {
   const c = CONFIG.character;
   const root = useRef<Group>(null);
@@ -152,13 +157,16 @@ export function Character({
   useFrame((_, delta) => {
     const dt = Math.min(delta, MAX_DT);
     const p = CONFIG.character;
+    // A leap carries the body to its tile; the controller waits until it has landed.
+    const leapTile = leap.tile;
+    const leapAt = stepLeap(leap, controller, ledge, dt, p);
     moveIntent(input, intent);
     steer(intent, stick, target, controller.x, controller.z, p);
     // A climb goes on while the move still faces the wall; it then presses square into it.
     let climbing = holdClimb(climb, intent, ledge.mode === LEDGE_CLIMB);
     const fromX = controller.x;
     const fromZ = controller.z;
-    stepController(controller, intent, dt, p, bounds);
+    if (leapAt < 0) stepController(controller, intent, dt, p, bounds);
     // Against a cliff the reference is where the feet are, or the top they are hopping onto.
     // A climb goes up until what is left of the face is an ordinary hop.
     const blocked = blockCliffs(
@@ -178,7 +186,7 @@ export function Character({
     if (ledge.mode === LEDGE_HOP && ledge.on !== GROUND) {
       holdOnHop(controller, fromX, fromZ, ledge.on);
     }
-    const support = surfaceAt(controller.x, controller.z);
+    const support = leapAt < 0 ? surfaceAt(controller.x, controller.z) : leapTile;
     const floor = heightOf(support);
     // The step a lens built between the tiles, so leaving an awake (risen) tile still hops up.
     const rise =
@@ -190,7 +198,15 @@ export function Character({
     const onWall = ledge.mode === LEDGE_CLIMB;
     if (onWall) stepGait(gait, p.climbSpeed, dt, p);
     else if (ledge.mode === LEDGE_STAND) stepGait(gait, speedOf(controller), dt, p);
-    stepArms(gait, clock.id !== null, airLift(ledge, p), onWall, dt, p);
+    stepArms(
+      gait,
+      clock.id !== null,
+      airLift(ledge, p),
+      onWall,
+      dt,
+      p,
+      leapAt > LEAP_SPREAD ? 1 : 0,
+    );
     poseOf(gait, p, pose);
     // Landing squash on top of the gait's own, keeping volume.
     const squashY = pose.scaleY * (1 - ledge.squash);

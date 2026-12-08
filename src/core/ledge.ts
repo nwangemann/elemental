@@ -16,9 +16,12 @@ import { damp } from './damp.ts';
  * - **Fall:** leaving a tile for the ground, or for a tile more than `stepGlide` lower, drops
  *   under gravity, easing in like a real fall.
  * - **Hop:** moving from the ground onto a tile, or onto a tile more than `stepGlide` higher (by
- *   walking, a walk target or a fly-to), hops up on an arc that ends on the tile top. Steps up to
+ *   walking or a walk target), hops up on an arc that ends on the tile top. Steps up to
  *   `hopStep` get the base hop; taller ones scale its apex with the step and its length with the
  *   square root, so a bigger climb is a bigger, slower jump (ADR 0014).
+ *
+ * - **Leap:** a fly-to is one long hop with its own apex and length (`startLeapHop`), carried
+ *   across the table by `core/leap.ts`.
  *
  * - **Climb:** while `core/climb.ts` has the body on a cliff face (`climbTop`), the feet go
  *   straight up it at `climbSpeed`, to no higher than the top. Once the body gets over the lip it
@@ -99,13 +102,18 @@ export function hopScale(step: number, p: LedgeParams): number {
   return p.hopStep > 0 ? Math.max(1, step / p.hopStep) : 1;
 }
 
-function startMicroHop(s: LedgeState, onto: number, p: LedgeParams): void {
+/**
+ * Starts a hop onto `onto` from the present height, with the given apex and length. The ordinary
+ * hops below use it, and so does a fly-to's leap (`core/leap.ts`), which keeps feeding `onto` as
+ * the support while it carries the body across the table.
+ */
+export function startLeapHop(s: LedgeState, onto: number, apex: number, length: number): void {
   s.mode = LEDGE_HOP;
   s.on = onto;
   s.hopTime = 0;
   s.hopFrom = s.y;
-  s.hopApex = p.microHopHeight;
-  s.hopLength = p.microHopDuration;
+  s.hopApex = apex;
+  s.hopLength = length;
   s.vy = 0;
 }
 
@@ -117,13 +125,7 @@ function startFall(s: LedgeState, onto: number): void {
 
 function startHop(s: LedgeState, onto: number, floor: number, p: LedgeParams): void {
   const k = hopScale(floor - s.y, p);
-  s.mode = LEDGE_HOP;
-  s.on = onto;
-  s.hopTime = 0;
-  s.hopFrom = s.y;
-  s.hopApex = p.hopHeight * k;
-  s.hopLength = p.hopDuration * Math.sqrt(k);
-  s.vy = 0;
+  startLeapHop(s, onto, p.hopHeight * k, p.hopDuration * Math.sqrt(k));
 }
 
 function land(s: LedgeState, floor: number, p: LedgeParams): void {
@@ -192,7 +194,7 @@ export function stepLedge(
     } else if (floor < s.y - p.stepGlide) {
       startFall(s, support);
     } else if (rise > p.microStep) {
-      startMicroHop(s, support, p);
+      startLeapHop(s, support, p.microHopHeight, p.microHopDuration);
     } else {
       s.on = support;
     }

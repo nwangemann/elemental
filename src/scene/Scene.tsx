@@ -7,6 +7,7 @@ import { createController } from '../core/controller.ts';
 import { createGait } from '../core/gait.ts';
 import { ELEMENTS } from '../core/elements/index.ts';
 import { parseDeepLink } from '../core/explorer.ts';
+import { createLeap } from '../core/leap.ts';
 import { createLedge } from '../core/ledge.ts';
 import { createPacer } from '../core/pacer.ts';
 import { TILES } from '../core/layout.ts';
@@ -77,6 +78,7 @@ export function Scene({ onPerf }: { onPerf?: (report: Readonly<PerfReport>) => v
   const phase = useMemo(() => createScenePhase(), []);
   const era = useMemo(() => createSceneEra(), []);
   const gait = useMemo(() => createGait(), []);
+  const leap = useMemo(() => createLeap(), []);
   const suggest = useMemo(() => createDimLayer(TILES.length), []);
   const shownDim = useMemo(() => createShownDim(TILES.length), []);
   const orbs = useMemo(
@@ -117,7 +119,7 @@ export function Scene({ onPerf }: { onPerf?: (report: Readonly<PerfReport>) => v
         <CameraRig controller={controller} ledge={ledge} />
         <TapToWalk target={target} marker={marker} activation={activation} />
         <TileStepper controller={controller} target={target} />
-        <FlightHandler controller={controller} target={target} />
+        <FlightHandler controller={controller} target={target} ledge={ledge} leap={leap} />
         <ReturnHandler controller={controller} target={target} />
         <TileActivator activation={activation} controller={controller} ledge={ledge} />
         <HeightLens key={`lens-${version}`} activation={activation} />
@@ -145,6 +147,7 @@ export function Scene({ onPerf }: { onPerf?: (report: Readonly<PerfReport>) => v
           ledge={ledge}
           gait={gait}
           clock={formClock}
+          leap={leap}
         />
         {combineOpened && (
           <Suspense fallback={null}>
