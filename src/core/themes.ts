@@ -214,6 +214,19 @@ export const HEROES: Readonly<Partial<Record<string, Theme>>> = {
     [14, 3, 0.9, 0.7, -1.6, 1.3, 0.04, '#fff1b8'],
     '#ffc530',
   ),
+  Cu: family(
+    'transition',
+    'Polished copper, warm and red.',
+    {
+      roughness: 0.2,
+      metalness: 1,
+      glow: 0.1,
+      pulse: 0,
+    },
+    // Fewer, slower flecks than gold, in pale copper.
+    [10, 2, 0.6, 0.7, -1.2, 1.2, 0.04, '#ffd2ad'],
+    '#e8834a',
+  ),
 };
 
 /** An element's theme: its hero override if it has one, else its family's. */

@@ -63,6 +63,10 @@ test('a hero element turns the panel its own colour, its neighbour keeps the fam
   const gold = page.getByRole('complementary', { name: 'Gold' });
   await expect(gold).toBeVisible({ timeout: slow(15_000) });
   await expect(gold).toHaveAttribute('style', /--accent: ?#ffc530/);
+  await page.goto('/#/Cu');
+  const copper = page.getByRole('complementary', { name: 'Copper' });
+  await expect(copper).toBeVisible({ timeout: slow(15_000) });
+  await expect(copper).toHaveAttribute('style', /--accent: ?#e8834a/);
   await page.goto('/#/Ag');
   const silver = page.getByRole('complementary', { name: 'Silver' });
   await expect(silver).toBeVisible({ timeout: slow(15_000) });

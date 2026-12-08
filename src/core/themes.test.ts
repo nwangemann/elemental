@@ -54,8 +54,9 @@ describe('accentTokens', () => {
 describe('HEROES', () => {
   const bySymbol = new Map(ELEMENTS.map((e) => [e.symbol, e]));
 
-  it('starts with gold', () => {
-    expect(Object.keys(HEROES)).toContain('Au');
+  it('holds gold and copper, each in its own colour', () => {
+    expect(Object.keys(HEROES).toSorted()).toEqual(['Au', 'Cu']);
+    expect(new Set(heroes.map((h) => h.wake)).size).toBe(heroes.length);
   });
 
   it('names real elements, which keep their family colour at rest and wake into their own', () => {
