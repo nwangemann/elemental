@@ -216,4 +216,38 @@ describe('gait', () => {
     expect(footingMoves(f, 0, 0.5, dt, P)).toBe(false);
     expect(footingMoves(f, 6, 1, dt, P)).toBe(false);
   });
+
+  it('looks around and waves by turns when left standing, and stops on moving', () => {
+    const at = (still: number) => {
+      const g = createGait();
+      g.still = still;
+      return poseOf(g, P, createPose());
+    };
+    // Nothing in the first period, nor between acts.
+    expect(at(P.idlePeriod * 0.9).turn).toBeCloseTo(0, 10);
+    expect(at(P.idlePeriod + P.idleLength + 0.1).turn).toBeCloseTo(0, 10);
+    expect(at(P.idlePeriod + P.idleLength + 0.1).rightArmOut).toBeCloseTo(0, 10);
+    // The first act looks one way, then the other, and leaves the arms alone.
+    const left = at(P.idlePeriod + P.idleLength / 4);
+    const right = at(P.idlePeriod + (3 * P.idleLength) / 4);
+    expect(left.turn).toBeCloseTo(P.idleTurn, 5);
+    expect(right.turn).toBeCloseTo(-P.idleTurn, 5);
+    expect(left.rightArmOut).toBeCloseTo(0, 10);
+    // The next raises the right arm only.
+    const wave = at(2 * P.idlePeriod + P.idleLength / 2);
+    expect(wave.turn).toBeCloseTo(0, 10);
+    expect(wave.rightArmOut).toBeGreaterThan(P.idleWave - 0.31);
+    expect(wave.leftArmOut).toBeCloseTo(0, 10);
+
+    const g = run(0, P.idlePeriod + 0.5);
+    expect(g.still).toBeCloseTo(P.idlePeriod + 0.5, 1);
+    stepGait(g, 1, 1 / 60, P);
+    expect(g.still).toBe(0);
+    const h = createGait();
+    for (let i = 0; i < 600; i++) stepGait(h, 0, 1 / 60, P, false);
+    expect(h.still).toBe(0);
+    h.still = 5;
+    startGesture(h, GESTURE_REACH);
+    expect(h.still).toBe(0);
+  });
 });

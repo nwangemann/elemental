@@ -106,6 +106,11 @@ export const CONFIG_DEFAULTS = {
     /** Arms straight out to the sides (landing a leap): from hanging, radians, and blend rate 1/s. */
     sideOut: 1.45,
     sideRate: 10,
+    /** Idling (see `core/gait.ts`): seconds between acts and of each; look, radians; wave, radians. */
+    idlePeriod: 8,
+    idleLength: 1.8,
+    idleTurn: 0.6,
+    idleWave: 2.3,
     /** Balancing: a tile moving faster than this under the feet, units/s, brings the arms out. */
     balanceSpeed: 0.15,
     /**
@@ -312,6 +317,10 @@ export const CONFIG_RANGES: { [G in ConfigGroup]: { [K in keyof Config[G]]: Rang
     sideOut: { min: 0, max: 1.57, step: 0.05 },
     sideRate: { min: 1, max: 30, step: 0.5 },
     balanceSpeed: { min: 0.01, max: 2, step: 0.01 },
+    idlePeriod: { min: 2, max: 30, step: 0.5 },
+    idleLength: { min: 0.5, max: 4, step: 0.1 },
+    idleTurn: { min: 0, max: 1.5, step: 0.05 },
+    idleWave: { min: 0, max: 3.14, step: 0.05 },
     gestureDuration: { min: 0.1, max: 1.5, step: 0.02 },
     reachRaise: { min: 0, max: 3.14, step: 0.05 },
     reachDip: { min: 0, max: 0.3, step: 0.01 },

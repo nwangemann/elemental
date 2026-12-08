@@ -74,7 +74,8 @@ export const CHARACTER_FRAME_PRIORITY = -1;
  * reaches down for the atom, and when it shrinks it tosses one away (`startGesture`; not with
  * reduced motion). A fly-to is a leap (`core/leap.ts`): arms up as it leaves, out to the sides as
  * it comes down. While a lens or a Combine context moves the tile it stands on, it holds its arms
- * out to balance (`footingMoves`; not with reduced motion).
+ * out to balance (`footingMoves`; not with reduced motion). Left standing, it looks around or
+ * waves every few seconds (the gait's idle acts; not with reduced motion).
  */
 export function Character({
   controller,
@@ -206,7 +207,7 @@ export function Character({
     // The walk cycle pauses in the air and paces a climb.
     const onWall = ledge.mode === LEDGE_CLIMB;
     if (onWall) stepGait(gait, p.climbSpeed, dt, p);
-    else if (ledge.mode === LEDGE_STAND) stepGait(gait, speedOf(controller), dt, p);
+    else if (ledge.mode === LEDGE_STAND) stepGait(gait, speedOf(controller), dt, p, !reduced);
     // Arms out to the sides: coming down from a leap, or balancing while a lens moves the tile
     // underfoot (not with reduced motion, where a lens moves it in one frame).
     const on = standingOn(ledge);
@@ -227,7 +228,7 @@ export function Character({
     const squashXZ = 1 / Math.sqrt(squashY);
     if (root.current) {
       root.current.position.set(controller.x, ledge.y, controller.z);
-      root.current.rotation.y = controller.heading;
+      root.current.rotation.y = controller.heading + pose.turn;
     }
     // Positive lean (turning toward +heading, the character's left) tips the top toward +x.
     if (tilt.current) tilt.current.rotation.z = -controller.lean;

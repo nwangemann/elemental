@@ -7,7 +7,8 @@ import { damp } from './damp.ts';
  * cliff face hand over hand while climbing it. A one-shot gesture plays over those: a reach down
  * for an atom being picked up, or a toss for one dropped (`startGesture`). A fourth blend,
  * `out`, holds the arms straight out to the sides: the end of a fly-to's leap, and balancing
- * while a lens moves the tile underfoot (`footingMoves`). Pure and
+ * while a lens moves the tile underfoot (`footingMoves`). Left standing, the figure now and then
+ * looks around or waves (`still`). Pure and
  * allocation-free: `stepGait` and `stepArms` advance a state object and `poseOf` writes into a
  * pose the caller reuses every frame.
  */
@@ -47,6 +48,14 @@ export interface GaitParams {
   /** Arms out to the sides: how far from hanging, radians, and how fast they go out, 1/s. */
   sideOut: number;
   sideRate: number;
+  /**
+   * Idling: every `idlePeriod` s of standing still an act of `idleLength` s plays, by turns a
+   * look to each side (`idleTurn`, radians) and a wave of one raised arm (`idleWave`, radians).
+   */
+  idlePeriod: number;
+  idleLength: number;
+  idleTurn: number;
+  idleWave: number;
   /** A tile moving up or down faster than this under the feet, units/s, is balanced on. */
   balanceSpeed: number;
   /** Climbing: arms raised this far, each reaching this much further in turn, radians. */
@@ -72,6 +81,8 @@ const REACH_SQUASH = 0.1;
 export interface GaitState {
   /** Seconds since start; drives breathing. */
   time: number;
+  /** Seconds stood still, which times the idle acts; 0 while walking or when idling is off. */
+  still: number;
   /** Walk cycle position in [0, 1). */
   phase: number;
   /** 0 standing, 1 walking at full speed or faster. */
@@ -108,6 +119,8 @@ export interface Pose {
   rightArmOut: number;
   /** How far the shoulders ride up while the arms are raised, so raised hands clear the head. */
   shoulderLift: number;
+  /** Turn of the whole figure about its heading, radians: the idle look around. */
+  turn: number;
 }
 
 const TAU = Math.PI * 2;
@@ -115,6 +128,7 @@ const TAU = Math.PI * 2;
 export function createGait(): GaitState {
   return {
     time: 0,
+    still: 0,
     phase: 0,
     blend: 0,
     hold: 0,
@@ -140,13 +154,24 @@ export function createPose(): Pose {
     leftArmOut: 0,
     rightArmOut: 0,
     shoulderLift: 0,
+    turn: 0,
   };
 }
 
-/** Advances the gait by `dt` seconds at `speed` world units/s. */
-export function stepGait(state: GaitState, speed: number, dt: number, p: GaitParams): void {
+/**
+ * Advances the gait by `dt` seconds at `speed` world units/s. Standing still counts toward the
+ * idle acts unless `idle` is false (reduced motion).
+ */
+export function stepGait(
+  state: GaitState,
+  speed: number,
+  dt: number,
+  p: GaitParams,
+  idle = true,
+): void {
   const s = Math.max(0, speed);
   state.time += dt;
+  state.still = idle && s === 0 ? state.still + dt : 0;
   state.phase = (state.phase + (s * dt) / p.strideLength) % 1;
   state.blend = damp(state.blend, Math.min(1, s / p.walkSpeed), p.blendRate, dt);
 }
@@ -184,6 +209,7 @@ export function footingMoves(
 export function startGesture(state: GaitState, gesture: Gesture): void {
   state.gesture = gesture;
   state.gestureTime = 0;
+  state.still = 0;
 }
 
 /**
@@ -267,10 +293,18 @@ export function poseOf(state: GaitState, p: GaitParams, out: Pose): Pose {
     p.tossRaise * toss
   );
   const spread = p.holdOut * hold + p.airOut * air + p.sideOut * side;
+  // Idle acts, from the second period of standing still: odd ones look left then right, even
+  // ones raise the right arm and wave it. They fade with whatever else has the arms.
+  const periods = state.still / p.idlePeriod;
+  const act = ((periods % 1) * p.idlePeriod) / p.idleLength;
+  const idle = periods >= 1 && act < 1 ? free - shot : 0;
+  const look = Math.floor(periods) % 2;
+  out.turn = idle * look * p.idleTurn * Math.sin(TAU * act);
+  const wave = idle * (1 - look) * Math.sin(Math.PI * act);
   out.leftArm = raise - swing;
   out.rightArm = raise + swing;
   out.leftArmOut = spread;
-  out.rightArmOut = spread;
+  out.rightArmOut = spread + wave * (p.idleWave + 0.3 * Math.sin(4 * TAU * act));
   out.shoulderLift =
     p.armReach * (hold + (p.airRaise * air + p.climbRaise * climb + p.tossRaise * toss) / Math.PI);
   return out;
