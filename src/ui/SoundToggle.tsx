@@ -30,6 +30,7 @@ export function SoundToggle() {
   useEffect(() => {
     let live = true;
     const apply = () => {
+      loaded = true;
       window.removeEventListener('pointerdown', apply, true);
       window.removeEventListener('keydown', apply, true);
       void import('../audio/engine.ts').then((m) => {
@@ -39,14 +40,10 @@ export function SoundToggle() {
     // Off before the engine was ever fetched: nothing to do. Otherwise tell the engine; a visit
     // that starts with sound on has seen no gesture yet, so it waits for the first press.
     if (!sound && !loaded) return undefined;
-    if (loaded || navigator.userActivation?.hasBeenActive !== false) {
-      loaded = true;
-      apply();
-    } else {
-      loaded = true;
+    if (navigator.userActivation?.hasBeenActive === false) {
       window.addEventListener('pointerdown', apply, true);
       window.addEventListener('keydown', apply, true);
-    }
+    } else apply();
     return () => {
       live = false;
       window.removeEventListener('pointerdown', apply, true);

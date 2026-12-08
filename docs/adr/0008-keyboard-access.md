@@ -20,4 +20,4 @@ The standards ask for a scene that is playable with the keyboard alone: walking,
 ## Consequences
 
 - Steps across a wide gap (Be → B) are long walks of a few seconds; a jump is what the explorer is for.
-- Keys added later must stay clear of WASD, IJKL, `[`, `]`, R, Home, Enter, Space, Esc, `/` and `?`, and appear in the key map list in `ui/KeyHelp.tsx`.
+- Keys added later must stay clear of WASD, IJKL, `[`, `]`, R, Home, Enter, Space, Esc, `/` and `?` (and the keys added since: H, G, T, Y, C, Backspace and M), and appear in the key map list in `ui/KeyHelp.tsx`.

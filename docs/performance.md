@@ -30,21 +30,24 @@ Budgets and how to measure them. The decisions behind them are in [ADR 3](adr/00
 - Forming (8 s walk headless, production build, calcium carbonate forming): 0.4 ms median, 0.5 ms p95; 14 draw calls while the model and the table arcs show (ADR 20 allows 15). The forming animation and the arcs keep frames coming for about 3 s; after that the model turns at the idle frame rate.
 - Character motion (2026-12-08: climbing, the fly-to leap, balancing, idle acts): frame work while walking unchanged at 0.3 ms median, 0.4–0.5 ms p95, 11 draw calls. All of it is arithmetic on the one figure; it adds no draw calls.
 - Idle: 23 fps headless, 21 fps in a 120 Hz browser pane (was the display rate).
-- JavaScript: 72 KB shell, 327 KB total (ceilings 76 and 330 KB; measured 2026-12-08 after the character motion phase; the total ceiling then rose by 3 KB to make room for sound, ADR 0003). Plus the 32 KB label atlas image, fetched with the scene.
+- JavaScript: 73 KB shell, 329 KB total (ceilings 76 and 330 KB; measured 2026-12-08, after sound, ADR 0003). Plus the 32 KB label atlas image, fetched with the scene.
+- Sound (2026-12-08): frame work while walking unchanged at 0.3 ms median, 0.5 ms p95, 11 draw calls, measured with sound off as shipped; switched on, the scene's extra work is one function call per footfall. In headless Chromium a chime plus a few footsteps peak at 0.23 of full scale at the output.
 
-Gzipped JavaScript by package (`npm run size:check`, each part gzipped alone):
+Gzipped JavaScript by package (`npm run size:check`, each part gzipped alone, so they add up to a little more than the total; measured 2026-12-08):
 
-| Package                                  | KB    | Chunk        |
-| ---------------------------------------- | ----- | ------------ |
-| three                                    | 131.5 | Scene        |
-| react-dom                                | 62.2  | shell        |
-| @react-three/fiber                       | 51.1  | Scene        |
-| app code                                 | 28.6  | all          |
-| element data JSON (by column)            | 6.6   | elements     |
-| compound set JSON (by column)            | 5.4   | compounds    |
-| compound shapes JSON                     | 5.0   | Orbs         |
-| bundler runtime                          | 3.7   | Scene, shell |
-| react, scheduler                         | 4.5   | shell        |
-| small React Three Fiber helpers, zustand | 3.4   | Scene, shell |
+| Package                                                     | KB    | Chunk        |
+| ----------------------------------------------------------- | ----- | ------------ |
+| three                                                       | 132.7 | Scene        |
+| react-dom                                                   | 62.2  | shell        |
+| app code (all of `src`, including the code around the data) | 54.7  | all          |
+| @react-three/fiber                                          | 51.1  | Scene        |
+| element data JSON (by column)                               | 6.6   | elements     |
+| compound set JSON (by column)                               | 5.4   | compounds    |
+| compound shapes JSON                                        | 5.0   | Orbs         |
+| react, scheduler                                            | 4.5   | shell        |
+| label atlas metrics, bundler runtime                        | 4.1   | Scene, shell |
+| small React Three Fiber helpers, zustand                    | 3.4   | Scene, shell |
+
+Sound is 2.6 KB of the app code: 1.8 KB in the `engine` chunk (the engine and the pitch and timbre tables), fetched only when sound is first switched on, and the rest the switch and its stored flag in the shell.
 
 Tile labels cost no library: they draw from a baked atlas (ADR 13), which replaced 44 KB of troika text code and its 31 KB font fetch. three is tree-shaken: in the production build React Three Fiber sees a curated `three` namespace instead of the whole one (ADR 0012).
