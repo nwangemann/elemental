@@ -19,10 +19,10 @@ import {
   stepParticles,
   type ParticlePool,
 } from '../core/particles.ts';
-import { THEMES } from '../core/themes.ts';
+import { themeFor } from '../core/themes.ts';
 
 /** Each tile's particle preset and its colour in linear light. */
-const PRESETS = ELEMENTS.map((e) => THEMES[e.category].particles);
+const PRESETS = ELEMENTS.map((e) => themeFor(e).particles);
 const COLOURS = PRESETS.map((p) => linearRgb(p.color));
 /** Particles start inside the tile's edge, so none is born hanging over the gap. */
 const REACH = LAYOUT.tileSize * 0.4;

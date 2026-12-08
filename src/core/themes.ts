@@ -211,7 +211,7 @@ export const HEROES: Readonly<Partial<Record<string, Theme>>> = {
       pulse: 0,
     },
     // Flecks of gold leaf tossed up, glittering down.
-    [14, 3, 0.9, 0.7, -1.6, 1.3, 0.04],
+    [14, 3, 0.9, 0.7, -1.6, 1.3, 0.04, '#fff1b8'],
     '#ffc530',
   ),
 };

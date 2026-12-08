@@ -22,7 +22,7 @@ import { ELEMENTS, elementByNumber, type Element } from '../core/elements/index.
 import { foundIn, foundInLine } from '../core/compounds/contexts.ts';
 import { eraFact } from '../core/discovery.ts';
 import { phaseFact } from '../core/temperature.ts';
-import { accentTokens } from '../core/themes.ts';
+import { themeFor } from '../core/themes.ts';
 import { useAppStore, type PanelTab } from '../state/store.ts';
 import { AtomDiagram } from './AtomDiagram.tsx';
 
@@ -100,7 +100,7 @@ export function ElementPanel() {
   const element = current ?? shown;
   if (!element) return null;
 
-  const { accent, accentInk } = accentTokens(element.category);
+  const { accent, accentInk } = themeFor(element);
   const style = { '--accent': accent, '--accent-ink': accentInk } as CSSProperties;
 
   return (

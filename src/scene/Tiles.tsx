@@ -21,7 +21,6 @@ import { eraGrey, type EraEase } from '../core/discovery.ts';
 import { ELEMENTS } from '../core/elements/index.ts';
 import { NO_FILTERS, type Filters } from '../core/explorer.ts';
 import {
-  colourTargets,
   filterDim,
   mergeDim,
   takeDimLayer,
@@ -32,10 +31,10 @@ import {
   tintAt,
   type TintEase,
 } from '../core/lens.ts';
-import type { Rgb } from '../core/palette.ts';
+import { linearRgb, type Rgb } from '../core/palette.ts';
 import { LAYOUT, TILES } from '../core/layout.ts';
 import type { PhaseEase } from '../core/temperature.ts';
-import { THEMES, surfaceAt } from '../core/themes.ts';
+import { surfaceAt, themeFor } from '../core/themes.ts';
 import { useAppStore } from '../state/store.ts';
 import {
   createTileMaterial,
@@ -46,9 +45,17 @@ import {
   updateTileMaterial,
 } from './tileMaterial.ts';
 
-const THEME_OF_TILE = ELEMENTS.map((e) => THEMES[e.category]);
-/** Each tile's family colour in linear light: what the tile underfoot blends back to. */
-const THEME_COLOURS = colourTargets(ELEMENTS, null);
+const THEME_OF_TILE = ELEMENTS.map(themeFor);
+/**
+ * The colour each tile wakes into, in linear light: its family colour, or a hero's own (ADR 25).
+ * The tile underfoot blends to it from its resting colour or its lens tint.
+ */
+const THEME_COLOURS = new Float32Array(
+  THEME_OF_TILE.flatMap((t) => {
+    const { r, g, b } = linearRgb(t.wake);
+    return [r, g, b];
+  }),
+);
 const TINT: Rgb = { r: 0, g: 0, b: 0 };
 
 /** Writes tile i's instance colour: its colour-lens tint, back toward its theme as it wakes. */

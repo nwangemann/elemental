@@ -56,6 +56,19 @@ test('the explorer finds an element and flies there', async ({ page }) => {
   await expect(page).toHaveURL(/#\/Ne$/);
 });
 
+test('a hero element turns the panel its own colour, its neighbour keeps the family accent', async ({
+  page,
+}) => {
+  await page.goto('/#/Au');
+  const gold = page.getByRole('complementary', { name: 'Gold' });
+  await expect(gold).toBeVisible({ timeout: slow(15_000) });
+  await expect(gold).toHaveAttribute('style', /--accent: ?#ffc530/);
+  await page.goto('/#/Ag');
+  const silver = page.getByRole('complementary', { name: 'Silver' });
+  await expect(silver).toBeVisible({ timeout: slow(15_000) });
+  await expect(silver).not.toHaveAttribute('style', /#ffc530/);
+});
+
 test('the keyboard alone tours tiles and reads a panel', async ({ page }) => {
   await page.goto('/');
   const status = page.locator('[data-tile]');
