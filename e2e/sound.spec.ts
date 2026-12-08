@@ -92,3 +92,23 @@ test('M switches sound on with a chime, and the choice survives a reload', async
   await page.reload();
   await expect(button).toHaveAttribute('aria-pressed', 'false');
 });
+
+test('a tile that wakes chimes, once, and only with sound on', async ({ page }) => {
+  await ready(page);
+  const status = page.locator('[data-tile]');
+  // Silent: stepping onto lithium makes nothing.
+  await page.keyboard.press('k');
+  await expect(status).toHaveAttribute('data-tile', '3', { timeout: slow(10_000) });
+  expect((await probe(page)).contexts).toBe(0);
+
+  await page.keyboard.press('m');
+  await expect.poll(async () => (await probe(page)).oscillators).toBeGreaterThan(0);
+  const before = (await probe(page)).oscillators;
+  // Back onto hydrogen, a nonmetal: its chime has two partials.
+  await page.keyboard.press('i');
+  await expect(status).toHaveAttribute('data-tile', '1', { timeout: slow(10_000) });
+  await expect.poll(async () => (await probe(page)).oscillators).toBe(before + 2);
+  // Standing there adds nothing.
+  await page.waitForTimeout(500);
+  expect((await probe(page)).oscillators).toBe(before + 2);
+});

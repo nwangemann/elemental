@@ -79,8 +79,9 @@ function chimeUnderfoot(): void {
 }
 
 /**
- * Switches sound on or off. On, it creates the audio context if there is none yet and plays the
- * chime of the tile underfoot, so the switch is heard to have worked; off, it suspends the
+ * Switches sound on or off. On, it creates the audio context if there is none yet, plays the
+ * chime of the tile underfoot, so the switch is heard to have worked, and from then on chimes
+ * for every tile that wakes; off, it suspends the
  * context, which silences anything still ringing.
  */
 export function setSoundEnabled(on: boolean): void {
@@ -93,6 +94,10 @@ export function setSoundEnabled(on: boolean): void {
     engine = create();
     // A context made outside a gesture starts suspended: resume on the next press, and when
     // the tab comes back. A hidden tab makes no sound.
+    // Every tile that wakes chimes: the store changes only when the tile underfoot does.
+    useAppStore.subscribe((s, before) => {
+      if (s.activeTile?.number !== before.activeTile?.number) chimeTile(s.activeTile?.number);
+    });
     window.addEventListener('pointerdown', resume, true);
     window.addEventListener('keydown', resume, true);
     document.addEventListener('visibilitychange', () => {
