@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Tiles now give something off. Step onto a tile and its family answers with a small burst of particles, then a slow trickle while you stand there: warm sparks from the alkali metals, pale dust from the alkaline earths, bright glints from the metals, slow motes from the metalloids and nonmetals, puffs of coloured vapour from the halogens, glowing motes over the noble gases, and fast green rays from the actinides. With reduced motion there are none.
+
 ## 0.6.0 — 2026-12-08
 
 A table that answers back.
