@@ -25,3 +25,4 @@ Each record states one decision, why it was made and what it costs. Later change
 | [19](0019-discovery-timeline.md)     | Discovery timeline: what "discovered" means, isolation-year overrides and the year scale.                                     |
 | [20](0020-combine-mode.md)           | Combine mode: curated compounds, carried atoms and a lazy chunk.                                                              |
 | [21](0021-pages-deploy.md)           | Deploying releases to GitHub Pages.                                                                                           |
+| [22](0022-sound.md)                  | Sound: synthesised with WebAudio, muted by default, loaded on first unmute.                                                   |

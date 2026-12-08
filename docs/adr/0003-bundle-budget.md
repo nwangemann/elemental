@@ -53,3 +53,7 @@ The total is 324 KB. The ceiling stays at 327 KB on purpose: the 3 KB between th
 Character motion took the total to 326 KB. The label atlas's metrics (`label-atlas.json`, which ships inside the scene chunk) are now written to four decimals of an em, a fiftieth of an atlas pixel, instead of full doubles: 0.2 KB back, with no visible change to a label. The ceilings are unchanged.
 
 The rest of that phase (balancing on a moving tile, idle acts) brought the total to 326.7 KB, which the check rounds to 327. The ceiling stays at 327 KB: it is now just above the measured total, as the 2026-11-27 amendment asked, and the room kept for the phase is used. The next feature trims first or raises the ceiling on purpose; storing the compound shapes' coordinates as integers (about 0.3 KB) is the next cheap trim.
+
+## Amendment (2026-12-08): room for sound
+
+Sound (ADR 22) is estimated at about 2.5 KB gzipped: 1 KB of pitch and timbre maths, 1 KB of engine and 0.5 KB for the mute control and its stored flag. The engine and the maths load in their own lazy chunk the first time sound is switched on; only the control is in the shell. The total is 326.7 KB against the 327 KB ceiling, and the one cheap trim left (integer coordinates in the compound shapes, about 0.3 KB) would not cover it, so the total ceiling rises to 330 KB for this phase and drops back to just above the measured total when it is built. The shell ceiling (76 KB) and the 450 KB budget are unchanged.
