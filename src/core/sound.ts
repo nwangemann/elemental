@@ -18,6 +18,8 @@ export interface SoundParams {
   stepGain: number;
   /** Multiplier on every voice's ring time. */
   chimeRing: number;
+  /** Level of a reaction's sound before the master, 0–1. */
+  reactGain: number;
 }
 
 /** A major pentatonic scale, in semitones above its root: any two notes of it sit well together. */
@@ -224,4 +226,32 @@ const STEPS: Readonly<Record<Category, Footstep>> = {
 /** The footstep for the family underfoot; null is the ground. */
 export function footstepOf(category: Category | null): Footstep {
   return category === null ? GROUND_STEP : STEPS[category];
+}
+
+/** A reaction's sound (ADR 23): one sine gliding between two pitches under a short envelope. */
+export interface Blip {
+  /** Hz at the start and at the end. */
+  from: number;
+  to: number;
+  /** Seconds in all, and from silence to peak. */
+  length: number;
+  attack: number;
+  /** Peak level, 0–1. */
+  gain: number;
+}
+
+/** By kind (`REACT_FLOAT`, `REACT_STOMP`, `REACT_TICK` in `reactions.ts`, from 1): from, to, length, attack, level. */
+const BLIPS: readonly (readonly [number, number, number, number, number])[] = [
+  // Float: a soft rise, an octave up.
+  [420, 840, 0.5, 0.12, 0.3],
+  // Stomp: a thump falling under the landing step.
+  [150, 55, 0.2, 0.005, 1],
+  // Tick: a click.
+  [2600, 1300, 0.02, 0.001, 0.5],
+];
+
+/** The sound of reaction `kind` at `strength` (0–1 and a little over for a heavy landing). */
+export function reactionSound(kind: number, strength: number, p: SoundParams): Blip {
+  const [from, to, length, attack, level] = BLIPS[kind - 1]!;
+  return { from, to, length, attack, gain: level * Math.min(1, strength) * p.reactGain };
 }

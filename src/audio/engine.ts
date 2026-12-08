@@ -1,6 +1,6 @@
 import { CONFIG } from '../core/config.ts';
 import { ELEMENTS } from '../core/elements/index.ts';
-import { chimeOf, footstepOf, type Chime } from '../core/sound.ts';
+import { chimeOf, footstepOf, reactionSound, type Chime } from '../core/sound.ts';
 import { useAppStore } from '../state/store.ts';
 import { SOUND_BUS } from './bus.ts';
 
@@ -108,6 +108,26 @@ function playStep(tile: number, strength: number): void {
   }
 }
 
+/** An element reaction (ADR 23): one gliding sine, soft for a float, low for a stomp, a click for a tick. */
+function playReaction(kind: number, strength: number): void {
+  if (!enabled || !engine || engine.context.state !== 'running') return;
+  const { context, master } = engine;
+  const blip = reactionSound(kind, strength, CONFIG.sound);
+  const now = context.currentTime;
+  const end = now + blip.length;
+  master.gain.value = CONFIG.sound.volume;
+  const tone = context.createOscillator();
+  tone.frequency.setValueAtTime(blip.from, now);
+  tone.frequency.exponentialRampToValueAtTime(blip.to, end);
+  const level = context.createGain();
+  level.gain.setValueAtTime(0, now);
+  level.gain.linearRampToValueAtTime(blip.gain, now + blip.attack);
+  level.gain.exponentialRampToValueAtTime(0.001, end);
+  tone.connect(level).connect(master);
+  tone.start(now);
+  tone.stop(end);
+}
+
 function chimeTile(number: number | undefined): void {
   const element = number === undefined ? undefined : ELEMENTS[number - 1];
   if (element) playChime(chimeOf(element.number, element.category, CONFIG.sound));
@@ -120,7 +140,8 @@ function chimeUnderfoot(): void {
 /**
  * Switches sound on or off. On, it creates the audio context if there is none yet, plays the
  * chime of the tile underfoot, so the switch is heard to have worked, and from then on chimes
- * for every tile that wakes and plays the footsteps the character reports (`bus.ts`); off, it suspends the
+ * for every tile that wakes and plays the footsteps and element reactions the character reports
+ * (`bus.ts`); off, it suspends the
  * context, which silences anything still ringing.
  */
 export function setSoundEnabled(on: boolean): void {
@@ -134,6 +155,7 @@ export function setSoundEnabled(on: boolean): void {
     // A context made outside a gesture starts suspended: resume on the next press, and when
     // the tab comes back. A hidden tab makes no sound.
     SOUND_BUS.step = playStep;
+    SOUND_BUS.react = playReaction;
     // Every tile that wakes chimes: the store changes only when the tile underfoot does.
     useAppStore.subscribe((s, before) => {
       if (s.activeTile?.number !== before.activeTile?.number) chimeTile(s.activeTile?.number);

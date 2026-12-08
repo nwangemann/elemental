@@ -72,8 +72,10 @@ export function landingWeight(r: Reaction, p: ReactionParams): number {
   return 1 + p.stompWeight * r.stomp - p.floatSoft * r.float;
 }
 
+/** Kinds of reaction, as `began` reports them and as the sound engine is told (`audio/bus.ts`). */
 export const REACT_FLOAT = 1;
 export const REACT_STOMP = 2;
+export const REACT_TICK = 3;
 
 export interface ReactState {
   /** The tile last arrived on, or `GROUND`. */

@@ -4,11 +4,17 @@ const slow = (ms: number) => (process.env.CI ? ms * 4 : ms);
 
 /**
  * Counts what the page does with WebAudio, since a test cannot hear it: contexts made,
- * oscillators and noise sources created. A string, because this folder is checked without the
+ * oscillators and noise sources created, and how long each oscillator was asked to play (ms),
+ * which tells a tick (20) and a stomp's thump (200) from chimes and step tones. A string, because this folder is checked without the
  * DOM library.
  */
 const PROBE = `
-  window.soundProbe = { contexts: [], oscillators: 0, noises: 0, peak: 0 };
+  window.soundProbe = { contexts: [], oscillators: 0, noises: 0, peak: 0, stops: [] };
+  const stop = OscillatorNode.prototype.stop;
+  OscillatorNode.prototype.stop = function (when) {
+    window.soundProbe.stops.push(Math.round((when - this.context.currentTime) * 1000));
+    return stop.call(this, when);
+  };
   const Real = window.AudioContext;
   // Whatever reaches the speakers also reaches an analyser, which keeps the loudest sample seen.
   const connect = AudioNode.prototype.connect;
@@ -46,6 +52,7 @@ interface Probe {
   oscillators: number;
   noises: number;
   peak: number;
+  stops: number[];
 }
 
 const probe = (page: Page) =>
@@ -55,12 +62,13 @@ const probe = (page: Page) =>
     oscillators: window.soundProbe.oscillators,
     noises: window.soundProbe.noises,
     peak: window.soundProbe.peak,
+    stops: window.soundProbe.stops,
   })`);
 
-async function ready(page: Page, path = '/') {
+async function ready(page: Page, path = '/', tile = '1') {
   await page.addInitScript(PROBE);
   await page.goto(path);
-  await expect(page.locator('[data-tile]')).toHaveAttribute('data-tile', '1', {
+  await expect(page.locator('[data-tile]')).toHaveAttribute('data-tile', tile, {
     timeout: slow(15_000),
   });
 }
@@ -120,13 +128,14 @@ test('a tile that wakes chimes, once, and only with sound on', async ({ page }) 
   await page.keyboard.press('m');
   await expect.poll(async () => (await probe(page)).oscillators).toBeGreaterThan(0);
   const before = (await probe(page)).oscillators;
-  // Back onto hydrogen, a nonmetal: its chime has two partials.
+  // Back onto hydrogen, a nonmetal: its chime has two partials, and the float it sets off
+  // (a gas lighter than air) adds its one rising tone.
   await page.keyboard.press('i');
   await expect(status).toHaveAttribute('data-tile', '1', { timeout: slow(10_000) });
-  await expect.poll(async () => (await probe(page)).oscillators).toBe(before + 2);
+  await expect.poll(async () => (await probe(page)).oscillators).toBe(before + 3);
   // Standing there adds nothing.
   await page.waitForTimeout(500);
-  expect((await probe(page)).oscillators).toBe(before + 2);
+  expect((await probe(page)).oscillators).toBe(before + 3);
 });
 
 test('walking makes footsteps, and none once sound is off again', async ({ page }) => {
@@ -150,4 +159,34 @@ test('walking makes footsteps, and none once sound is off again', async ({ page 
   await expect.poll(async () => (await probe(page)).state).toBe('suspended');
   await walk();
   expect((await probe(page)).noises).toBe(after);
+});
+
+test('uranium thumps under the stomp and ticks a burst that ends; iron does neither', async ({
+  page,
+}) => {
+  await ready(page, '/#/Pa', '91');
+  const status = page.locator('[data-tile]');
+  const count = async (ms: number) => (await probe(page)).stops.filter((s) => s === ms).length;
+  await page.keyboard.press('m');
+  await expect.poll(async () => (await probe(page)).state).toBe('running');
+  // Standing where the visit began is no arrival: nothing ticks.
+  await page.waitForTimeout(500);
+  expect(await count(20)).toBe(0);
+
+  // Onto uranium: denser than lead, so it stomps, and with no stable isotope, so it ticks.
+  await page.keyboard.press('l');
+  await expect(status).toHaveAttribute('data-tile', '92', { timeout: slow(10_000) });
+  await expect.poll(() => count(20), { timeout: slow(10_000) }).toBe(9);
+  expect(await count(200)).toBe(1);
+  // The burst is over: standing there adds no more.
+  await page.waitForTimeout(1000);
+  expect(await count(20)).toBe(9);
+
+  await page.evaluate("location.hash = '#/Mn'");
+  await expect(status).toHaveAttribute('data-tile', '25', { timeout: slow(10_000) });
+  await page.keyboard.press('l');
+  await expect(status).toHaveAttribute('data-tile', '26', { timeout: slow(10_000) });
+  await page.waitForTimeout(600);
+  expect(await count(20)).toBe(9);
+  expect(await count(200)).toBe(1);
 });

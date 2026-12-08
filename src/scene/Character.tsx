@@ -44,7 +44,7 @@ import {
   stepLedge,
   type LedgeState,
 } from '../core/ledge.ts';
-import { createReact, stepReact } from '../core/reactions.ts';
+import { createReact, REACT_FLOAT, REACT_STOMP, REACT_TICK, stepReact } from '../core/reactions.ts';
 import { steer, type Stick, type WalkTarget } from '../core/steering.ts';
 import { CHARACTER_COLOR, EYE_COLOR } from '../core/palette.ts';
 import { SOUND_BUS } from '../audio/bus.ts';
@@ -240,6 +240,13 @@ export function Character({
       if (lift >= 0) SOUND_BUS.step(on, (1 + LANDING_WEIGHT * lift) * (react.weight || 1));
       else if (footfall(stride, gait.phase))
         SOUND_BUS.step(on, SOFT_STEP + (1 - SOFT_STEP) * gait.blend);
+    }
+    // A reaction's own sound: a rise as a float begins, a thump under a heavy landing, a click
+    // per tick.
+    if (SOUND_BUS.react) {
+      if (react.began === REACT_FLOAT) SOUND_BUS.react(REACT_FLOAT, react.strength);
+      if (react.weight > 1) SOUND_BUS.react(REACT_STOMP, react.weight - 1);
+      if (react.ticked) SOUND_BUS.react(REACT_TICK, 1);
     }
     const balancing =
       footingMoves(footing, on, on === GROUND ? 0 : restTop(activation, on - 1), dt, p) && !reduced;

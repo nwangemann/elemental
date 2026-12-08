@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { CONFIG_DEFAULTS } from './config.ts';
 import { CATEGORIES } from './elements/categories.ts';
-import { chimeOf, chimePitch, chimeStep, footstepOf } from './sound.ts';
+import { chimeOf, chimePitch, chimeStep, footstepOf, reactionSound } from './sound.ts';
 
 const P = CONFIG_DEFAULTS.sound;
 const NUMBERS = Array.from({ length: 118 }, (_, i) => i + 1);
@@ -107,5 +107,31 @@ describe('footsteps', () => {
     const steps = CATEGORIES.map((c) => footstepOf(c));
     expect(new Set(steps.map((s) => JSON.stringify(s))).size).toBe(CATEGORIES.length);
     for (const s of steps) expect(s.frequency).toBeGreaterThan(footstepOf(null).frequency);
+  });
+});
+
+describe('reaction sounds', () => {
+  it('rises for a float, falls low for a stomp and clicks for a tick', () => {
+    const [float, stomp, tick] = [1, 2, 3].map((kind) => reactionSound(kind, 1, P));
+    expect(float!.to).toBeGreaterThan(float!.from);
+    expect(stomp!.to).toBeLessThan(stomp!.from);
+    expect(stomp!.from).toBeLessThan(float!.from);
+    expect(tick!.length).toBeLessThan(0.05);
+    expect(tick!.from).toBeGreaterThan(1000);
+  });
+
+  it('stays audible, short and bounded, and scales with strength', () => {
+    for (const kind of [1, 2, 3]) {
+      const full = reactionSound(kind, 1, P);
+      expect(Math.min(full.from, full.to)).toBeGreaterThanOrEqual(50);
+      expect(Math.max(full.from, full.to)).toBeLessThanOrEqual(4000);
+      expect(full.attack).toBeLessThan(full.length);
+      expect(full.length).toBeLessThanOrEqual(0.6);
+      expect(full.gain).toBeGreaterThan(0);
+      expect(full.gain).toBeLessThanOrEqual(P.reactGain);
+      expect(reactionSound(kind, 0.5, P).gain).toBeCloseTo(full.gain / 2);
+      // A heavy landing's strength can pass 1; the level does not.
+      expect(reactionSound(kind, 1.5, P).gain).toBe(full.gain);
+    }
   });
 });

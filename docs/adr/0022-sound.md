@@ -25,6 +25,7 @@ Sound is synthesised with the WebAudio API directly, from numbers the app alread
 - **Nothing audio before the first unmute.** The engine is its own lazy chunk, fetched when sound is first switched on. The `AudioContext` is created inside that gesture. When a visit starts with the stored flag on, the engine waits for the first key or pointer press before creating it, so the browser's autoplay rule is met rather than fought. The shell carries only the button and the flag.
 - **The scene does not import the engine.** The engine listens to the store for the tile underfoot; for footsteps the character calls a small hook object that is empty until the engine fills it. Per-frame code stays free of `setState` and of audio work while muted.
 - **Kept polite.** A master gain well below full scale, a compressor as a limiter, a cap on overlapping chimes, and the context suspended while the tab is hidden.
+- **Element reactions (added with ADR 23).** A float, a heavy landing on a dense tile and each tick of a radioactive tile have one small sound each: a single sine gliding between two pitches under a short envelope, specified in `core/sound.ts` and reported by the character through the same hook as footsteps.
 - **Left out for now.** Sounds for climbing, leaping, picking up and tossing atoms, and for a compound forming. They can be added on the same engine once the two basic sounds have been heard and tuned.
 
 ## Consequences
