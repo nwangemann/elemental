@@ -6,7 +6,8 @@ import { damp } from './damp.ts';
  * head in a narrow V), throwing the arms up and out while hopping or falling, and reaching up a
  * cliff face hand over hand while climbing it. A one-shot gesture plays over those: a reach down
  * for an atom being picked up, or a toss for one dropped (`startGesture`). A fourth blend,
- * `out`, holds the arms straight out to the sides: the end of a fly-to's leap. Pure and
+ * `out`, holds the arms straight out to the sides: the end of a fly-to's leap, and balancing
+ * while a lens moves the tile underfoot (`footingMoves`). Pure and
  * allocation-free: `stepGait` and `stepArms` advance a state object and `poseOf` writes into a
  * pose the caller reuses every frame.
  */
@@ -46,6 +47,8 @@ export interface GaitParams {
   /** Arms out to the sides: how far from hanging, radians, and how fast they go out, 1/s. */
   sideOut: number;
   sideRate: number;
+  /** A tile moving up or down faster than this under the feet, units/s, is balanced on. */
+  balanceSpeed: number;
   /** Climbing: arms raised this far, each reaching this much further in turn, radians. */
   climbRaise: number;
   climbReach: number;
@@ -146,6 +149,35 @@ export function stepGait(state: GaitState, speed: number, dt: number, p: GaitPar
   state.time += dt;
   state.phase = (state.phase + (s * dt) / p.strideLength) % 1;
   state.blend = damp(state.blend, Math.min(1, s / p.walkSpeed), p.blendRate, dt);
+}
+
+/** What the feet were on last frame: a tile number (0 for none) and the height of its top. */
+export interface Footing {
+  tile: number;
+  top: number;
+}
+
+export function createFooting(): Footing {
+  return { tile: 0, top: 0 };
+}
+
+/**
+ * True while the tile stood on is moving under the feet: `tile` (0 when not standing on one) is
+ * the same as last frame and its `top` has moved faster than `balanceSpeed`. Feed it the top
+ * without the tile's own wake rise, so only a lens or a Combine context counts. The arms go out
+ * to the sides for as long as it is true (`stepArms`' `out`), and settle a moment after.
+ */
+export function footingMoves(
+  f: Footing,
+  tile: number,
+  top: number,
+  dt: number,
+  p: GaitParams,
+): boolean {
+  const moves = tile !== 0 && tile === f.tile && Math.abs(top - f.top) > p.balanceSpeed * dt;
+  f.tile = tile;
+  f.top = top;
+  return moves;
 }
 
 /** Starts a one-shot gesture from its beginning, replacing any still playing. */

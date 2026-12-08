@@ -1,11 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { CONFIG_DEFAULTS } from './config.ts';
 import {
+  createFooting,
   createGait,
   createPose,
   GESTURE_NONE,
   GESTURE_REACH,
   GESTURE_TOSS,
+  footingMoves,
   poseOf,
   startGesture,
   stepArms,
@@ -196,5 +198,22 @@ describe('gait', () => {
     const h = createGait();
     for (let i = 0; i < 120; i++) stepArms(h, true, 0, false, 1 / 60, P, 1);
     expect(poseOf(h, P, createPose()).leftArmOut).toBeCloseTo(P.holdOut, 2);
+  });
+
+  it('balances while the tile underfoot moves, not when the feet change tile', () => {
+    const f = createFooting();
+    const dt = 1 / 60;
+    expect(footingMoves(f, 5, 0.18, dt, P)).toBe(false);
+    // A lens raising the tile, and lowering it.
+    expect(footingMoves(f, 5, 0.18 + 2 * P.balanceSpeed * dt, dt, P)).toBe(true);
+    expect(footingMoves(f, 5, 0.18, dt, P)).toBe(true);
+    // At rest, or creeping more slowly than the threshold.
+    expect(footingMoves(f, 5, 0.18, dt, P)).toBe(false);
+    expect(footingMoves(f, 5, 0.18 + 0.5 * P.balanceSpeed * dt, dt, P)).toBe(false);
+    // Onto a taller tile, off the table and back: the height changed but nothing moved.
+    expect(footingMoves(f, 6, 1, dt, P)).toBe(false);
+    expect(footingMoves(f, 0, 0, dt, P)).toBe(false);
+    expect(footingMoves(f, 0, 0.5, dt, P)).toBe(false);
+    expect(footingMoves(f, 6, 1, dt, P)).toBe(false);
   });
 });

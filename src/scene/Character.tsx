@@ -21,7 +21,9 @@ import { CONFIG } from '../core/config.ts';
 import { speedOf, stepController, type ControllerState } from '../core/controller.ts';
 import type { FormClock } from '../core/forming.ts';
 import {
+  createFooting,
   createPose,
+  footingMoves,
   GESTURE_REACH,
   GESTURE_TOSS,
   poseOf,
@@ -37,6 +39,7 @@ import {
   LEDGE_CLIMB,
   LEDGE_HOP,
   LEDGE_STAND,
+  standingOn,
   stepLedge,
   type LedgeState,
 } from '../core/ledge.ts';
@@ -70,7 +73,8 @@ export const CHARACTER_FRAME_PRIORITY = -1;
  * compound up over the head while Combine shows one (`stepArms`). When the carry grows it
  * reaches down for the atom, and when it shrinks it tosses one away (`startGesture`; not with
  * reduced motion). A fly-to is a leap (`core/leap.ts`): arms up as it leaves, out to the sides as
- * it comes down.
+ * it comes down. While a lens or a Combine context moves the tile it stands on, it holds its arms
+ * out to balance (`footingMoves`; not with reduced motion).
  */
 export function Character({
   controller,
@@ -108,6 +112,11 @@ export function Character({
   const pose = useMemo(() => createPose(), []);
   const intent = useMemo(() => createIntent(), []);
   const climb = useMemo(() => createClimb(), []);
+  const footing = useMemo(() => createFooting(), []);
+  const reduced = useMemo(
+    () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false,
+    [],
+  );
   const bounds = useMemo(() => outerBounds(BOUNDARY.margin, c.radius), [c.radius]);
   const skin = useMemo(
     () => new MeshStandardMaterial({ color: CHARACTER_COLOR, roughness: 0.6 }),
@@ -198,6 +207,11 @@ export function Character({
     const onWall = ledge.mode === LEDGE_CLIMB;
     if (onWall) stepGait(gait, p.climbSpeed, dt, p);
     else if (ledge.mode === LEDGE_STAND) stepGait(gait, speedOf(controller), dt, p);
+    // Arms out to the sides: coming down from a leap, or balancing while a lens moves the tile
+    // underfoot (not with reduced motion, where a lens moves it in one frame).
+    const on = standingOn(ledge);
+    const balancing =
+      footingMoves(footing, on, on === GROUND ? 0 : restTop(activation, on - 1), dt, p) && !reduced;
     stepArms(
       gait,
       clock.id !== null,
@@ -205,7 +219,7 @@ export function Character({
       onWall,
       dt,
       p,
-      leapAt > LEAP_SPREAD ? 1 : 0,
+      balancing || leapAt > LEAP_SPREAD ? 1 : 0,
     );
     poseOf(gait, p, pose);
     // Landing squash on top of the gait's own, keeping volume.
