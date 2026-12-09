@@ -6,6 +6,7 @@
 
 - A volume slider sits beside the Sound button while sound is on, and the level is remembered for the next visit.
 - Gold chimes a brighter bell than the other transition metals.
+- On a phone the element sheet remembers whether you left it folded, and starts that way on your next visit.
 
 ## 0.11.0 — 2026-12-09
 

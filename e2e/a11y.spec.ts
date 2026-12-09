@@ -196,4 +196,17 @@ test('on a phone the sheet folds to its header and opens again, and there is no 
   await expect(handle).toHaveAttribute('aria-expanded', 'true');
   await expect(tabs).toBeVisible();
   await audit(page);
+
+  // The fold is kept for the next visit: folded, reloaded, still folded; opened, reloaded, open.
+  await handle.click();
+  await expect(handle).toHaveAttribute('aria-expanded', 'false');
+  await page.reload();
+  await expect(page.locator('[data-tile]')).toHaveAttribute('data-tile', '80', { timeout: 15_000 });
+  await expect(handle).toHaveAttribute('aria-expanded', 'false');
+  await expect(tabs).toBeHidden();
+  await handle.click();
+  await expect(handle).toHaveAttribute('aria-expanded', 'true');
+  await page.reload();
+  await expect(page.locator('[data-tile]')).toHaveAttribute('data-tile', '80', { timeout: 15_000 });
+  await expect(handle).toHaveAttribute('aria-expanded', 'true');
 });

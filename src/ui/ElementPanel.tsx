@@ -73,13 +73,34 @@ function usePanelKeys(panel: RefObject<HTMLElement | null>, focusNext: { current
 /** How far a finger must travel on the sheet's grip, in pixels, to count as a swipe and not a tap. */
 const SWIPE = 24;
 
+/** Where the sheet's fold is kept between visits; open where nothing is stored. */
+const FOLD_KEY = 'elemental:sheetFolded';
+
+function storedFold(): boolean {
+  try {
+    return localStorage.getItem(FOLD_KEY) === 'folded';
+  } catch {
+    return false;
+  }
+}
+
 /**
  * The phone sheet's fold: whether it shows only its header, and the handlers for its grip (the
- * handle and the header). A tap toggles, a swipe down folds, a swipe up opens. On wide screens the
- * panel sits at the side, the handle is hidden and none of this applies.
+ * handle and the header). A tap toggles, a swipe down folds, a swipe up opens. The fold is kept for
+ * the next visit. On wide screens the panel sits at the side, the handle is hidden and none of
+ * this applies.
  */
 function useSheetFold() {
-  const [folded, setFolded] = useState(false);
+  const [folded, setFoldedState] = useState(storedFold);
+  const setFolded = (next: boolean) => {
+    try {
+      if (next) localStorage.setItem(FOLD_KEY, 'folded');
+      else localStorage.removeItem(FOLD_KEY);
+    } catch {
+      // Blocked storage: the fold lasts for this visit only.
+    }
+    setFoldedState(next);
+  };
   const from = useRef<number | null>(null);
   const swiped = useRef(false);
   const grip = {
@@ -97,7 +118,7 @@ function useSheetFold() {
     onClick: () => {
       // The click that ends a swipe is not a tap.
       if (swiped.current) swiped.current = false;
-      else if (window.matchMedia('(width < 40rem)').matches) setFolded((f) => !f);
+      else if (window.matchMedia('(width < 40rem)').matches) setFolded(!folded);
     },
   };
   return { folded, grip };
