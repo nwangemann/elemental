@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 0.9.0 — 2026-12-08
+
+The atom overhead.
+
 - Open an element's Atom tab and its atom floats over the figure's head: a ring for each shell, tilted its own way, with every electron running round it and the outer shell in the element's colour. The figure holds its arms up under it. With reduced motion it appears in place and stays still.
 - A release goes live only after it passes the check and the browser tests; before, a tag deployed even when they failed.
 
