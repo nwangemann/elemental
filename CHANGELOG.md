@@ -2,8 +2,11 @@
 
 ## Unreleased
 
-- More to hear with sound on: a climb ticks on the way up, a fly-to leap whooshes as it takes off, picking up an atom pops, tossing one falls away, and a compound forming strikes a chord of its atoms' chimes.
+## 0.12.0 — 2026-12-09
 
+More to hear, a volume control, and a sheet that remembers.
+
+- More to hear with sound on: a climb ticks on the way up, a fly-to leap whooshes as it takes off, picking up an atom pops, tossing one falls away, and a compound forming strikes a chord of its atoms' chimes.
 - A volume slider sits beside the Sound button while sound is on, and the level is remembered for the next visit.
 - Gold chimes a brighter bell than the other transition metals.
 - On a phone the element sheet remembers whether you left it folded, and starts that way on your next visit.
