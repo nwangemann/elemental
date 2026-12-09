@@ -2,7 +2,14 @@ import { describe, expect, it } from 'vitest';
 import { GROUND } from './boundary.ts';
 import { CONFIG_DEFAULTS } from './config.ts';
 import { ELEMENTS } from './elements/index.ts';
-import { createLedge, LEDGE_HOP, LEDGE_STAND, standingOn, stepLedge } from './ledge.ts';
+import {
+  createLedge,
+  LEDGE_HOP,
+  LEDGE_STAND,
+  standingOn,
+  startLeapHop,
+  stepLedge,
+} from './ledge.ts';
 import {
   createReact,
   landingWeight,
@@ -241,4 +248,87 @@ describe('stepReact', () => {
     expect(react.began).toBe(0);
     expect(react.weight).toBeLessThan(1);
   });
+
+  describe('a hop that arrives on a float tile', () => {
+    it('stretches a hop from the ground: higher, longer and soft, with the float tone', () => {
+      const plain = hopOnto(number('Li'), 1);
+      const h = hopOnto(number('H'), 1);
+      const f = of('H').float;
+      expect(plain.began).toBe(0);
+      expect(h.began).toBe(REACT_FLOAT);
+      expect(h.strength).toBe(f);
+      expect(h.peak - plain.peak).toBeCloseTo(P.floatHeight * f, 1);
+      expect(h.seconds - plain.seconds).toBeCloseTo(P.floatTime * (0.5 + 0.5 * f), 1);
+      expect(h.weight).toBeCloseTo(landingWeight(of('H'), P));
+      // It lands with the float spent: no second float on the spot.
+      expect(h.lift).toBe(false);
+      expect(h.ledge.mode).toBe(LEDGE_STAND);
+      expect(standingOn(h.ledge)).toBe(number('H'));
+    });
+
+    it('stretches a micro-hop between tiles, more for a stronger float', () => {
+      const ne = hopOnto(number('Ne'), TOP + 0.04, true, number('F'), TOP);
+      const he = hopOnto(number('He'), TOP + 0.04, true, number('Li'), TOP);
+      expect(ne.began).toBe(REACT_FLOAT);
+      expect(he.peak).toBeGreaterThan(ne.peak);
+      expect(he.seconds).toBeGreaterThan(ne.seconds);
+      expect(ne.seconds).toBeGreaterThan(2 * C.microHopDuration);
+    });
+
+    it('leaves a stomp, a weak float and reduced motion alone', () => {
+      const plain = hopOnto(number('Li'), 1);
+      for (const symbol of ['Os', 'N']) {
+        const r = hopOnto(number(symbol), 1);
+        expect(r.began).toBe(0);
+        expect(r.seconds).toBeCloseTo(plain.seconds);
+      }
+      const still = hopOnto(number('H'), 1, false);
+      expect(still.began).toBe(0);
+      expect(still.seconds).toBeCloseTo(plain.seconds);
+      expect(still.weight).toBeLessThan(1);
+    });
+
+    it('stretches a leap without moving it back along its path', () => {
+      const ledge = createLedge(TOP, number('Li'));
+      const react = createReact(number('Li'));
+      startLeapHop(ledge, number('He'), 0.4, 1);
+      stepLedge(ledge, number('He'), TOP, DT, C);
+      const at = ledge.hopTime / ledge.hopLength;
+      stepReact(react, ledge, false, true, DT, P);
+      expect(react.began).toBe(REACT_FLOAT);
+      expect(ledge.hopLength).toBeGreaterThan(1.5);
+      expect(ledge.hopApex).toBeGreaterThan(0.6);
+      expect(ledge.hopTime / ledge.hopLength).toBeCloseTo(at, 6);
+      // Only once per hop.
+      stepLedge(ledge, number('He'), TOP, DT, C);
+      const length = ledge.hopLength;
+      stepReact(react, ledge, false, true, DT, P);
+      expect(react.began).toBe(0);
+      expect(ledge.hopLength).toBe(length);
+    });
+  });
 });
+
+/** Hops from `from` (ground or a tile) at height `y0` onto `to` at `top`; logs the flight. */
+function hopOnto(to: number, top: number, motion = true, from = GROUND, y0 = 0) {
+  const ledge = createLedge(y0, from);
+  const react = createReact(from);
+  let began = 0;
+  let strength = 0;
+  let peak = 0;
+  let frames = 0;
+  let weight = 0;
+  let lift = false;
+  while (frames < 600) {
+    const was = ledge.mode;
+    stepLedge(ledge, to, top, DT, C);
+    stepReact(react, ledge, was === LEDGE_HOP && ledge.mode === LEDGE_STAND, motion, DT, P);
+    if (react.began) [began, strength] = [react.began, react.strength];
+    if (react.weight) weight = react.weight;
+    lift ||= react.began === REACT_FLOAT && ledge.inPlace;
+    peak = Math.max(peak, ledge.y);
+    frames += 1;
+    if (was === LEDGE_HOP && ledge.mode === LEDGE_STAND) break;
+  }
+  return { began, strength, peak, seconds: frames * DT, weight, lift, ledge, react };
+}

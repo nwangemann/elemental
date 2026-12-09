@@ -1,6 +1,6 @@
 import { GROUND } from './boundary.ts';
 import { ELEMENTS, type Element } from './elements/index.ts';
-import { standingOn, startHopInPlace, type LedgeState } from './ledge.ts';
+import { LEDGE_HOP, standingOn, startHopInPlace, type LedgeState } from './ledge.ts';
 
 /**
  * Element reactions (ADR 23): what a few tiles do to the figure, read from the element data.
@@ -10,8 +10,11 @@ import { standingOn, startHopInPlace, type LedgeState } from './ledge.ts';
  * - **Tick:** no stable isotope. A burst of ticks that thins out, each a tiny shiver; the shorter
  *   the half-life, the more ticks and the closer together (ADR 29).
  *
- * Arriving by a landing (a hop from the ground, a leap, a drop) plays no extra hop; every landing
- * on a tile is lighter or heavier by `landingWeight` instead. Pure and allocation-free per frame.
+ * Arriving by a landing plays no extra hop. A hop, micro-hop or leap aimed at a float tile is
+ * stretched instead, as it takes off: its apex and its length grow by the float hop's, so the
+ * float still shows where a lens has raised the tiles. A drop is not stretched, and a stomp keeps
+ * only its heavier landing: every landing on a tile is lighter or heavier by `landingWeight`.
+ * Pure and allocation-free per frame.
  */
 
 /**
@@ -103,10 +106,27 @@ export interface ReactState {
   strength: number;
   weight: number;
   ticked: boolean;
+  /** True once the hop in the air (not one on the spot) has been looked at for a float. */
+  hopSeen: boolean;
 }
 
 export function createReact(on: number): ReactState {
-  return { on, burst: 0, ticks: 0, wait: 0, began: 0, strength: 0, weight: 0, ticked: false };
+  return {
+    on,
+    burst: 0,
+    ticks: 0,
+    wait: 0,
+    began: 0,
+    strength: 0,
+    weight: 0,
+    ticked: false,
+    hopSeen: false,
+  };
+}
+
+function beginFloat(s: ReactState, f: number): void {
+  s.began = REACT_FLOAT;
+  s.strength = f;
 }
 
 /**
@@ -130,7 +150,8 @@ export function tickGap(k: number, tile: number, burst: number, p: ReactionParam
 /**
  * Advances the reactions by one frame, after `stepLedge`. `landed` says the body came down this
  * frame; `motion` is false with reduced motion, which keeps the weights and the ticks' timing but
- * starts no hop and no shiver. It starts hops and shivers on `ledge` and leaves what happened in
+ * starts no hop and no shiver. It starts hops and shivers on `ledge`, stretches a hop that took
+ * off this frame toward a float tile, and leaves what happened in
  * `began`, `strength`, `weight` and `ticked` for the caller (sound).
  */
 export function stepReact(
@@ -147,14 +168,26 @@ export function stepReact(
   s.ticked = false;
   s.weight = landed && on !== GROUND ? landingWeight(r, p) : 0;
   if (s.weight > 0) ledge.squash *= s.weight;
+  if (ledge.mode !== LEDGE_HOP || ledge.inPlace) s.hopSeen = false;
+  else if (!s.hopSeen) {
+    s.hopSeen = true;
+    const f = reactionAt(ledge.on).float;
+    if (motion && f >= REACTION_MIN) {
+      beginFloat(s, f);
+      // The time into the hop grows with its length, so the arc (and a leap's path) stays put.
+      const k = 1 + (p.floatTime * (0.5 + 0.5 * f)) / ledge.hopLength;
+      ledge.hopApex += p.floatHeight * f;
+      ledge.hopLength *= k;
+      ledge.hopTime *= k;
+    }
+  }
   if (on !== s.on) {
     s.on = on;
     s.burst = s.ticks = tickBurst(r.tick, p);
     s.wait = tickGap(0, on, s.burst, p);
     if (!landed && motion) {
       if (r.float >= REACTION_MIN) {
-        s.began = REACT_FLOAT;
-        s.strength = r.float;
+        beginFloat(s, r.float);
         startHopInPlace(ledge, p.floatHeight * r.float, p.floatTime * (0.5 + 0.5 * r.float));
       } else if (r.stomp >= REACTION_MIN) {
         s.began = REACT_STOMP;
