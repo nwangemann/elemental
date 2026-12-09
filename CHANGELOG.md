@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 0.10.0 — 2026-12-09
+
+A surface underfoot.
+
 - The tile under the figure gains a surface of its own as it wakes. Metals turn into a polished bar the light slides across, with gold, silver, copper and platinum the brightest; mercury and liquid oxygen ripple; carbon, silicon and the metalloids are cut into facets, silicon with a wafer's shifting colours; the lanthanides shimmer. One extra mesh, drawn only on a tile that has such a surface.
 - The download is about 7 KB smaller: shader text for three.js materials and features the app never uses no longer ships.
 
