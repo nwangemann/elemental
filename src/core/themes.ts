@@ -199,7 +199,7 @@ export const THEMES: Readonly<Record<Category, Theme>> = {
     {
       roughness: 0.2,
       metalness: 0,
-      glow: 1,
+      glow: 0.6,
       glowColor: '#c9a8ff',
       pulse: 0.08,
     },
@@ -359,6 +359,9 @@ export const HEROES: Readonly<Partial<Record<string, Theme>>> = {
     // Glowing motes held over the tile, like its family's, in neon's own light.
     [10, 3, 0.15, 0.8, 0.05, 2.4, 0.045, '#ffe3d6'],
     '#ff5e3a',
+    undefined,
+    // The glass of the tube.
+    { dome: 0.5, coat: 1, coatRoughness: 0.05 },
   ),
   Na: family(
     'alkali',
@@ -439,9 +442,9 @@ export const HEROES: Readonly<Partial<Record<string, Theme>>> = {
     'nonmetal',
     // Liquid oxygen's pale blue, breathing slowly.
     {
-      roughness: 0.3,
-      metalness: 0,
-      glow: 0.35,
+      roughness: 0.1,
+      metalness: 0.45,
+      glow: 0.25,
       glowColor: '#6fbfff',
       pulse: 0.3,
     },
@@ -465,6 +468,9 @@ export const HEROES: Readonly<Partial<Record<string, Theme>>> = {
     // The lightest thing there is: small pale wisps that shoot straight up and are gone.
     [10, 4, 0.5, 0.3, 1.2, 1.2, 0.03, '#ffe6fb'],
     '#f07ae8',
+    undefined,
+    // The glass of the tube.
+    { dome: 0.5, coat: 1, coatRoughness: 0.05 },
   ),
   He: family(
     'noble-gas',
@@ -479,6 +485,9 @@ export const HEROES: Readonly<Partial<Record<string, Theme>>> = {
     // Slow pale motes that drift up and keep going, like balloons let go.
     [8, 2.5, 0.15, 0.6, 0.35, 2.4, 0.055, '#fff3dc'],
     '#ffb37a',
+    undefined,
+    // The glass of the tube.
+    { dome: 0.5, coat: 1, coatRoughness: 0.05 },
   ),
 };
 
