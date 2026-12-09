@@ -6,6 +6,7 @@
 - Copper is the second: it wakes a warm red-orange, with fewer and slower flecks than gold.
 - Silver is the third, which completes the copper, silver and gold column: it wakes bright and nearly white, with quick cool sparkles.
 - Mercury is the fourth: a darker steel tile whose bright sheen comes and goes like quicksilver, with heavy bright beads that hop and drop straight back.
+- Iron is the fifth, and it wakes as rust: a matte red-brown tile that sheds dark flakes.
 
 ## 0.7.0 — 2026-12-08
 

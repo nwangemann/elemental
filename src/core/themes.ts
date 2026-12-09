@@ -254,6 +254,19 @@ export const HEROES: Readonly<Partial<Record<string, Theme>>> = {
     [10, 3, 1.1, 0.9, -3, 1.2, 0.06, '#ffffff'],
     '#8a949f',
   ),
+  Fe: family(
+    'transition',
+    'Rusted iron: matte, rough and red-brown.',
+    {
+      roughness: 0.9,
+      metalness: 0.25,
+      glow: 0,
+      pulse: 0,
+    },
+    // Flakes of rust shaken loose, settling low.
+    [14, 2, 0.45, 0.9, -1.2, 1.3, 0.04, '#8a3d1c'],
+    '#c96a41',
+  ),
 };
 
 /** An element's theme: its hero override if it has one, else its family's. */
