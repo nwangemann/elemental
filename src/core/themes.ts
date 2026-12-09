@@ -364,6 +364,20 @@ export const HEROES: Readonly<Partial<Record<string, Theme>>> = {
     // The wafer's blue-grey is too dark for panel text: the accent is the signal's mint.
     '#7df0cf',
   ),
+  O: family(
+    'nonmetal',
+    // Liquid oxygen's pale blue, breathing slowly.
+    {
+      roughness: 0.3,
+      metalness: 0,
+      glow: 0.35,
+      glowColor: '#6fbfff',
+      pulse: 0.3,
+    },
+    // Pale bubbles that rise and keep rising.
+    [10, 3, 0.25, 0.5, 0.45, 2, 0.05, '#eaf7ff'],
+    '#9ccfff',
+  ),
 };
 
 /** An element's theme: its hero override if it has one, else its family's. */

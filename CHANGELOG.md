@@ -14,6 +14,7 @@
 - Platinum is the tenth: a warm, pale satin metal with a few slow champagne motes, quieter than silver's cool sparkle.
 - Chlorine is the eleventh: the other halogens give off red vapour, chlorine turns the pale yellow-green of the gas itself, with thicker puffs.
 - Silicon is the twelfth: a polished slate-blue wafer that sends quick mint bits straight up, like signals leaving a chip.
+- Oxygen is the thirteenth: the pale blue of liquid oxygen, breathing slowly, with pale bubbles that rise and keep rising.
 
 ## 0.7.0 — 2026-12-08
 
