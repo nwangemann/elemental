@@ -54,7 +54,7 @@ describe('accentTokens', () => {
 describe('HEROES', () => {
   const bySymbol = new Map(ELEMENTS.map((e) => [e.symbol, e]));
 
-  it('holds nine heroes, each in its own colour', () => {
+  it('holds ten heroes, each in its own colour', () => {
     expect(Object.keys(HEROES).toSorted()).toEqual([
       'Ag',
       'Au',
@@ -64,6 +64,7 @@ describe('HEROES', () => {
       'Hg',
       'Na',
       'Ne',
+      'Pt',
       'U',
     ]);
     expect(new Set(heroes.map((h) => h.wake)).size).toBe(heroes.length);

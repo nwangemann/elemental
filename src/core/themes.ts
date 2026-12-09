@@ -326,6 +326,19 @@ export const HEROES: Readonly<Partial<Record<string, Theme>>> = {
     [16, 6, 1.8, 1, 0, 0.6, 0.035, '#f2ffb8'],
     '#c6f53a',
   ),
+  Pt: family(
+    'transition',
+    'Platinum: a warm, pale, satin metal that does not show off.',
+    {
+      roughness: 0.3,
+      metalness: 1,
+      glow: 0.05,
+      pulse: 0,
+    },
+    // A few slow champagne motes that linger.
+    [6, 1.5, 0.2, 0.6, 0.05, 2, 0.045, '#d6b27c'],
+    '#e6dfd2',
+  ),
 };
 
 /** An element's theme: its hero override if it has one, else its family's. */

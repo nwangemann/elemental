@@ -11,6 +11,7 @@
 - Neon is the seventh. The other noble gases glow violet; neon now lights up in the red-orange of a real neon sign.
 - Sodium is the eighth: it glows the yellow of sodium light, a street lamp's colour, and fizzes harder than the other alkali metals.
 - Uranium is the ninth: where the other actinides glow a faint green, its whole tile lights up yellow-green like uranium glass, with more rays.
+- Platinum is the tenth: a warm, pale satin metal with a few slow champagne motes, quieter than silver's cool sparkle.
 
 ## 0.7.0 — 2026-12-08
 
