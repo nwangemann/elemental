@@ -4,6 +4,8 @@ A walkable periodic table. A small figure strolls across a 3D table of the eleme
 
 **Try it:** https://nwangemann.github.io/elemental/ (the latest release).
 
+![The figure stands on gold: its tile has turned gold among the blue-grey transition metals, and the element panel beside the table shows gold's data under a gold accent.](docs/images/walk-gold.png)
+
 What each release added is in the [changelog](CHANGELOG.md).
 
 ## What it does
@@ -15,6 +17,10 @@ What each release added is in the [changelog](CHANGELOG.md).
 - **Combine atoms into compounds.** Pick up atoms of the elements you stand on; they follow the figure as small coloured orbs. A tray says what they make or could become and suggests what to add, and on the table the elements that lead to a compound glow, brighter the more they lead to, while those that lead nowhere dim. When the atoms match one of 40 everyday compounds exactly, they spring together into its real 3D shape over the figure's head: a ball-and-stick molecule, a crystal chunk for salts and minerals, a metal ingot for steel and bronze. Its card explains it in plain words: how it holds together (with links to each element's electron shells), where you meet it, its isomers, and for some a scale ladder of what it builds up into (glucose → starch → bread). **Show me** walks (or flies) the figure to each element and gathers the atoms for you. Contexts (your body, air, the kitchen, the Earth's crust) light the elements each is made of and raise the tiles by their share of its mass.
 - **Feel what an element is like.** A few tiles answer the figure, each because of a number in its data: on hydrogen, helium and neon, gases lighter than air, it drifts up in a slow, soft hop; on gold, osmium, uranium and the other metals denser than lead it stomps and lands heavy; and on technetium, promethium and everything from polonium on, elements with no stable isotope, a burst of ticks runs through it and dies away like a counter settling. With reduced motion the figure stays put. With sound on, each has its own small sound: a soft rise, a low thump, a run of clicks.
 - **Hear it.** Switch sound on and every tile chimes as it wakes: hydrogen highest, each heavier element lower down a five-note scale, so any walk makes a tune, with a voice per family (metals ring like bells, noble gases hum). Footsteps change with the family underfoot. All of it is made in the browser as it plays; there are no audio files, and it is off until you ask.
+
+![The same table under two lenses: every tile raised by its density and tinted by its melting point, from teal to yellow, with a key.](docs/images/lens-density.png)
+
+The table under two lenses: height by density, colour by melting point.
 
 ## Controls
 
