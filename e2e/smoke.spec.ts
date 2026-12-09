@@ -91,12 +91,16 @@ test('a hero element turns the panel its own colour, its neighbour keeps the fam
   const sodium = page.getByRole('complementary', { name: 'Sodium' });
   await expect(sodium).toBeVisible({ timeout: slow(15_000) });
   await expect(sodium).toHaveAttribute('style', /--accent: ?#ffe04a/);
+  await page.goto('/#/U');
+  const uranium = page.getByRole('complementary', { name: 'Uranium' });
+  await expect(uranium).toBeVisible({ timeout: slow(15_000) });
+  await expect(uranium).toHaveAttribute('style', /--accent: ?#c6f53a/);
   await page.goto('/#/Pd');
   const palladium = page.getByRole('complementary', { name: 'Palladium' });
   await expect(palladium).toBeVisible({ timeout: slow(15_000) });
   await expect(palladium).not.toHaveAttribute(
     'style',
-    /#(ffc530|e8834a|eef2f6|8a949f|c96a41|d9f3ff|ff5e3a|ffe04a)/,
+    /#(ffc530|e8834a|eef2f6|8a949f|c96a41|d9f3ff|ff5e3a|ffe04a|c6f53a)/,
   );
 });
 

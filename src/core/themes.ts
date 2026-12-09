@@ -312,6 +312,20 @@ export const HEROES: Readonly<Partial<Record<string, Theme>>> = {
     [16, 6, 1.8, 0.6, -3.5, 0.9, 0.045, '#fff6b0'],
     '#ffe04a',
   ),
+  U: family(
+    'actinide',
+    'Uranium glass: the whole tile lit yellow-green from within.',
+    {
+      roughness: 0.15,
+      metalness: 0.1,
+      glow: 1.1,
+      glowColor: '#a6ff00',
+      pulse: 0.7,
+    },
+    // The family's rays, more of them and paler, so they show against the tile.
+    [16, 6, 1.8, 1, 0, 0.6, 0.035, '#f2ffb8'],
+    '#c6f53a',
+  ),
 };
 
 /** An element's theme: its hero override if it has one, else its family's. */

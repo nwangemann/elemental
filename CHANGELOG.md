@@ -10,6 +10,7 @@
 - Carbon is the sixth and the first that is not a metal. It shows both its famous forms: the tile wakes as dark graphite and gives off bright glints of diamond.
 - Neon is the seventh. The other noble gases glow violet; neon now lights up in the red-orange of a real neon sign.
 - Sodium is the eighth: it glows the yellow of sodium light, a street lamp's colour, and fizzes harder than the other alkali metals.
+- Uranium is the ninth: where the other actinides glow a faint green, its whole tile lights up yellow-green like uranium glass, with more rays.
 
 ## 0.7.0 — 2026-12-08
 
