@@ -35,6 +35,8 @@ export interface Theme {
   accentInk: string;
   /** What the showcase mesh adds while the figure stands on the tile (ADR 28); none if left out. */
   showcase?: Showcase;
+  /** The woken tile is dark, so its label turns to `LABEL_LIGHT` as it wakes; dark ink if left out. */
+  lightLabel?: true;
 }
 
 /**
@@ -81,6 +83,7 @@ function family(
   wake: string = CATEGORY_COLORS[category],
   accent: string = wake,
   show?: Partial<Showcase>,
+  lightLabel?: true,
 ): Theme {
   const [burst, rate, speed, spread, pull, life, size, particleColor = wake] = particles;
   return {
@@ -91,6 +94,7 @@ function family(
     accent,
     accentInk: LABEL_COLOR,
     ...(show && { showcase: { ...NO_SHOWCASE, ...show } }),
+    ...(lightLabel && { lightLabel }),
   };
 }
 
@@ -340,11 +344,13 @@ export const HEROES: Readonly<Partial<Record<string, Theme>>> = {
     },
     // Diamond glints that hang and drift up.
     [12, 3, 0.35, 0.7, 0.15, 1.6, 0.04, '#eafcff'],
-    '#72777f',
+    '#5a5f67',
     // Graphite is too dark for text on the panel: the accent is the diamond's.
     '#d9f3ff',
     // Diamond: a hard gloss with fire in it.
     { facets: 0.25, coat: 1, coatRoughness: 0.02, iridescence: 0.6, film: 450 },
+    // And too dark for the label's dark ink.
+    true,
   ),
   Ne: family(
     'noble-gas',

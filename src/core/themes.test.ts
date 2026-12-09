@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { CATEGORIES } from './elements/categories.ts';
-import { CATEGORY_COLORS, PANEL_COLOR, PANEL_MUTED, PANEL_TEXT, contrastRatio } from './palette.ts';
+import {
+  CATEGORY_COLORS,
+  LABEL_COLOR,
+  LABEL_LIGHT,
+  PANEL_COLOR,
+  PANEL_MUTED,
+  PANEL_TEXT,
+  contrastRatio,
+} from './palette.ts';
 import { ELEMENTS } from './elements/index.ts';
 import { HEROES, THEMES, accentTokens, surfaceAt, themeFor, themeOf } from './themes.ts';
 
@@ -37,6 +45,15 @@ describe('accentTokens', () => {
         accent: THEMES[category].accent,
         accentInk: THEMES[category].accentInk,
       });
+    }
+  });
+
+  it('gives every woken tile the label ink that reads on it (WCAG AA, 4.5:1)', () => {
+    for (const { wake, lightLabel } of [...Object.values(THEMES), ...heroes]) {
+      const dark = contrastRatio(wake, LABEL_COLOR);
+      const light = contrastRatio(wake, LABEL_LIGHT);
+      expect(lightLabel === true, wake).toBe(light > dark);
+      expect(Math.max(dark, light), wake).toBeGreaterThanOrEqual(4.5);
     }
   });
 

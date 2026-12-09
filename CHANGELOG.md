@@ -4,6 +4,7 @@
 
 - With reduced motion on, a woken tile's glow holds steady instead of pulsing: the noble gases, the radioactive tiles and mercury's sheen no longer breathe.
 - The surface underfoot, tuned: liquid oxygen's ripple now catches the light, argon, krypton and xenon keep their violet instead of washing out to white, and neon, helium and hydrogen wake under glass like the other lit tubes.
+- Carbon wakes as a darker graphite, and its label turns light so it stays readable. Any tile that wakes dark can now do the same.
 
 ## 0.10.0 — 2026-12-09
 
