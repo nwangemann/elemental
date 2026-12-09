@@ -352,6 +352,22 @@ export const HEROES: Readonly<Partial<Record<string, Theme>>> = {
     [14, 4, 0.2, 0.8, 0.3, 2.2, 0.07, '#a5c93a'],
     '#d6e383',
   ),
+  Si: family(
+    'metalloid',
+    'A polished silicon wafer: a blue-grey mirror, alive with signals.',
+    {
+      roughness: 0.05,
+      metalness: 0.9,
+      glow: 0.12,
+      glowColor: '#9fb6ff',
+      pulse: 0,
+    },
+    // Quick mint bits going straight up, like signals leaving a chip.
+    [14, 6, 0.9, 0.1, 0, 1, 0.04, '#5cffc8'],
+    '#7684a8',
+    // The wafer's blue-grey is too dark for panel text: the accent is the signal's mint.
+    '#7df0cf',
+  ),
 };
 
 /** An element's theme: its hero override if it has one, else its family's. */
