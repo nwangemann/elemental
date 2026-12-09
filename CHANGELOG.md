@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- With reduced motion on, a woken tile's glow holds steady instead of pulsing: the noble gases, the radioactive tiles and mercury's sheen no longer breathe.
+
 ## 0.10.0 — 2026-12-09
 
 A surface underfoot.

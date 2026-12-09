@@ -183,7 +183,8 @@ totalEmissiveRadiance = vGlowColor * vSurface.z * uGlowScale * breath * (1.0 - d
 
 /**
  * Per-frame values for a tile material: time for the pulse and the ripple, and the live tuning
- * values from `CONFIG.tiles`. With `reduced` (reduced motion) nothing ripples.
+ * values from `CONFIG.tiles`. With `reduced` (reduced motion) nothing ripples and the glow holds
+ * steady at the middle of its pulse.
  */
 export function updateTileMaterial(
   material: MeshStandardMaterial,
@@ -199,7 +200,7 @@ export function updateTileMaterial(
   uniforms.uRippleSpeed.value = rippleSpeed;
   uniforms.uTime.value = time;
   uniforms.uGlowScale.value = glowScale;
-  uniforms.uPulseSpeed.value = pulseSpeed;
+  uniforms.uPulseSpeed.value = reduced ? 0 : pulseSpeed;
   material.envMapIntensity = envIntensity;
 }
 
