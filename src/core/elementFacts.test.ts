@@ -12,6 +12,7 @@ import {
   overviewFacts,
   placement,
   propertyFacts,
+  unmeasuredNote,
 } from './elementFacts.ts';
 
 const byNumber = (n: number) => ELEMENTS[n - 1]!;
@@ -76,6 +77,15 @@ describe('panel facts', () => {
     expect(propertyFacts(og)).toContainEqual({ label: 'Melting point', value: UNKNOWN });
     const state = overviewFacts(og).find((f) => f.label === 'State at room temperature');
     expect(state?.note).toBe(og.standardStateIsPredicted ? 'predicted' : undefined);
+  });
+
+  it('says why the superheavies have no measured properties, and only them', () => {
+    const noted = ELEMENTS.filter((e) => unmeasuredNote(e) !== null).map((e) => e.number);
+    expect(noted).toEqual(Array.from({ length: 15 }, (_, i) => 104 + i));
+    expect(unmeasuredNote(byNumber(118))).toBe(
+      'Oganesson is made a few atoms at a time and none of them lasts, so these have never been measured.',
+    );
+    expect(unmeasuredNote(byNumber(103))).toBeNull();
   });
 
   it('has a value for every fact of every element', () => {

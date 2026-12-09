@@ -36,6 +36,22 @@ test('the panel shows the element under the character', async ({ page }) => {
   );
 });
 
+test('a superheavy element says why its properties are unknown, lawrencium does not', async ({
+  page,
+}) => {
+  await page.goto('/#/Og');
+  const panel = page.getByRole('complementary', { name: 'Oganesson' });
+  await expect(panel).toBeVisible({ timeout: slow(15_000) });
+  await panel.getByRole('tab', { name: 'Properties' }).click();
+  await expect(panel.getByText(/Oganesson is made a few atoms at a time/)).toBeVisible();
+  await page.evaluate(() => (location.hash = '#/Lr'));
+  const lr = page.getByRole('complementary', { name: 'Lawrencium' });
+  await expect(lr.getByText('Melting point', { exact: true })).toBeVisible({
+    timeout: slow(15_000),
+  });
+  await expect(lr.getByText(/a few atoms at a time/)).toHaveCount(0);
+});
+
 test('clicking the tile below hydrogen walks onto lithium', async ({ page }) => {
   await page.goto('/');
   const status = page.locator('[data-tile]');

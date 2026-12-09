@@ -16,6 +16,7 @@ import {
   overviewFacts,
   placement,
   propertyFacts,
+  unmeasuredNote,
   type Fact,
 } from '../core/elementFacts.ts';
 import { comparison, rankFacts } from '../core/elementRanks.ts';
@@ -29,7 +30,7 @@ import { AtomDiagram } from './AtomDiagram.tsx';
 
 const TABS: readonly { id: PanelTab; label: string; render: (e: Element) => ReactNode }[] = [
   { id: 'overview', label: 'Overview', render: (e) => <OverviewTab element={e} /> },
-  { id: 'properties', label: 'Properties', render: (e) => <FactList facts={propertyFacts(e)} /> },
+  { id: 'properties', label: 'Properties', render: (e) => <PropertiesTab element={e} /> },
   { id: 'atom', label: 'Atom', render: (e) => <AtomTab element={e} /> },
 ];
 
@@ -331,6 +332,17 @@ function OverviewTab({ element }: { element: Element }) {
           </ul>
         </>
       )}
+    </>
+  );
+}
+
+/** The property rows; above them, for an element nobody has measured, the reason why. */
+function PropertiesTab({ element }: { element: Element }) {
+  const note = unmeasuredNote(element);
+  return (
+    <>
+      {note && <p className="panel-note">{note}</p>}
+      <FactList facts={propertyFacts(element)} />
     </>
   );
 }

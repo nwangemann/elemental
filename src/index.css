@@ -1182,6 +1182,13 @@ kbd {
   text-anchor: middle;
 }
 
+/* Why an element's properties are unknown (ui/ElementPanel.tsx), above the rows. */
+.panel-note {
+  margin: 0 0 0.5rem;
+  font-size: 0.8rem;
+  color: #9da7b3;
+}
+
 .atom-note {
   margin: 0.5rem 0 0;
   font-size: 0.8rem;

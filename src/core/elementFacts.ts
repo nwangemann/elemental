@@ -140,6 +140,24 @@ export function propertyFacts(e: Element): Fact[] {
   ];
 }
 
+/**
+ * Why the properties read "Unknown": a sentence for an element with none of the measured ones
+ * (today rutherfordium to oganesson), null for the rest. A rule on the data, not a list.
+ */
+export function unmeasuredNote(e: Element): string | null {
+  const known =
+    e.meltingPoint ??
+    e.boilingPoint ??
+    e.density ??
+    e.electronegativity ??
+    e.atomicRadius ??
+    e.ionizationEnergy ??
+    e.electronAffinity;
+  return known === null
+    ? `${e.name} is made a few atoms at a time and none of them lasts, so these have never been measured.`
+    : null;
+}
+
 function capitalize(text: string): string {
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
