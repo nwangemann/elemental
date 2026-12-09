@@ -5,6 +5,8 @@
 - With reduced motion on, a woken tile's glow holds steady instead of pulsing: the noble gases, the radioactive tiles and mercury's sheen no longer breathe.
 - The surface underfoot, tuned: liquid oxygen's ripple now catches the light, argon, krypton and xenon keep their violet instead of washing out to white, and neon, helium and hydrogen wake under glass like the other lit tubes.
 - Carbon wakes as a darker graphite, and its label turns light so it stays readable. Any tile that wakes dark can now do the same.
+- On a phone the element sheet has a handle: tap it or the header, or swipe it down, and the sheet folds to its header so the table is free to walk and tap; tap or swipe up to open it again. It stays folded from tile to tile until you open it.
+- On a phone the Keys button and the key hints on buttons are gone; they describe a keyboard the phone does not have.
 
 ## 0.10.0 — 2026-12-09
 

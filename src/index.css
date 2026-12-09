@@ -166,6 +166,17 @@ body {
     border-color 250ms linear;
 }
 
+/* Shown only on the phone sheet. */
+.panel-handle {
+  display: none;
+}
+
+.panel-details {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
 .panel[data-open='false'] {
   transform: translateX(calc(100% + 1.5rem));
   opacity: 0;
@@ -361,6 +372,68 @@ body {
 
   .panel[data-open='false'] {
     transform: translateY(calc(100% + 1rem));
+  }
+
+  /* The grip: a handle and the header. A tap or a swipe folds the sheet to its header. */
+  .panel-grip {
+    cursor: pointer;
+    touch-action: none;
+  }
+
+  .panel-handle {
+    display: block;
+    width: 100%;
+    height: 1.5rem;
+    padding: 0;
+    border: 0;
+    background: none;
+  }
+
+  .panel-handle::before {
+    content: '';
+    display: block;
+    width: 2.5rem;
+    height: 4px;
+    margin: 0 auto;
+    border-radius: 2px;
+    background: #6e7681;
+  }
+
+  .panel-head {
+    padding-top: 0;
+  }
+
+  /* A chevron at the header's end: down to fold, up to open. */
+  .panel-head::after {
+    content: '';
+    flex: none;
+    width: 0.6rem;
+    height: 0.6rem;
+    margin: 0 0.4rem 0.3rem auto;
+    border: solid #9da7b3;
+    border-width: 0 2px 2px 0;
+    rotate: 45deg;
+  }
+
+  .panel[data-folded='true'] .panel-head::after {
+    margin-bottom: -0.3rem;
+    rotate: -135deg;
+  }
+
+  .panel[data-folded='true'] .panel-details,
+  .panel[data-folded='true'] .panel-meta {
+    display: none;
+  }
+
+  .panel[data-folded='true'] .panel-symbol {
+    width: 2.5rem;
+    height: 2.5rem;
+    font-size: 1.2rem;
+  }
+
+  .panel-add kbd,
+  .explore-open kbd {
+    display: none;
   }
 }
 
@@ -587,8 +660,17 @@ kbd {
 
 /* Narrow screens: under List, clear of the message that takes the scene's place without WebGL. */
 @media (width < 40rem) {
+  /* Phones rarely have the keys: no Keys button (the ? key still opens the key map). */
+  .keys-open {
+    display: none;
+  }
+
+  .list-open {
+    top: 6.75rem;
+  }
+
   .sound-open {
-    top: 11.75rem;
+    top: 9.25rem;
     left: 1.25rem;
   }
 
@@ -782,6 +864,10 @@ kbd {
 
   body:has(.panel[data-open='true']) .lens-control {
     bottom: calc(45dvh + 1rem);
+  }
+
+  body:has(.panel[data-open='true'][data-folded='true']) .lens-control {
+    bottom: 6.5rem;
   }
 
   .lens-row {

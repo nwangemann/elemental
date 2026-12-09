@@ -140,3 +140,45 @@ test('the element list reads the table as text and walks to a choice', async ({ 
   await expect(page.locator('[data-tile]')).toHaveAttribute('data-tile', '79', { timeout: 10_000 });
   await expect(page.getByRole('complementary', { name: 'Gold' })).toBeVisible();
 });
+
+test('on a phone the sheet folds to its header and opens again, and there is no Keys button', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await ready(page, '/#/Au', '79');
+  await expect(page.getByRole('button', { name: 'Keys' })).toBeHidden();
+  const handle = page.getByRole('button', { name: 'Details' });
+  const tabs = page.getByRole('tablist');
+  await expect(handle).toHaveAttribute('aria-expanded', 'true');
+  await expect(tabs).toBeVisible();
+
+  // A swipe down on the grip folds it and a swipe up opens it.
+  const grip = (await handle.boundingBox())!;
+  const [x, y] = [grip.x + grip.width / 2, grip.y + grip.height / 2];
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x, y + 60);
+  await page.mouse.up();
+  await expect(handle).toHaveAttribute('aria-expanded', 'false');
+  const folded = (await handle.boundingBox())!;
+  await page.mouse.move(x, folded.y + 10);
+  await page.mouse.down();
+  await page.mouse.move(x, folded.y - 50);
+  await page.mouse.up();
+  await expect(handle).toHaveAttribute('aria-expanded', 'true');
+
+  await handle.click();
+  await expect(handle).toHaveAttribute('aria-expanded', 'false');
+  await expect(tabs).toBeHidden();
+  await expect(page.getByRole('heading', { name: 'Gold' })).toBeVisible();
+  await audit(page);
+
+  // The fold holds on the next tile, and a tap on the header opens the sheet again.
+  await page.keyboard.press(']');
+  await expect(page.getByRole('heading', { name: 'Mercury' })).toBeVisible();
+  await expect(tabs).toBeHidden();
+  await page.getByRole('heading', { name: 'Mercury' }).click();
+  await expect(handle).toHaveAttribute('aria-expanded', 'true');
+  await expect(tabs).toBeVisible();
+  await audit(page);
+});

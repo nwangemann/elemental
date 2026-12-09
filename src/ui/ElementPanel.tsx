@@ -5,6 +5,7 @@ import {
   useState,
   type CSSProperties,
   type KeyboardEvent,
+  type PointerEvent,
   type ReactNode,
   type RefObject,
 } from 'react';
@@ -68,10 +69,44 @@ function usePanelKeys(panel: RefObject<HTMLElement | null>, focusNext: { current
   }, [panel, focusNext]);
 }
 
+/** How far a finger must travel on the sheet's grip, in pixels, to count as a swipe and not a tap. */
+const SWIPE = 24;
+
+/**
+ * The phone sheet's fold: whether it shows only its header, and the handlers for its grip (the
+ * handle and the header). A tap toggles, a swipe down folds, a swipe up opens. On wide screens the
+ * panel sits at the side, the handle is hidden and none of this applies.
+ */
+function useSheetFold() {
+  const [folded, setFolded] = useState(false);
+  const from = useRef<number | null>(null);
+  const swiped = useRef(false);
+  const grip = {
+    onPointerDown: (e: PointerEvent) => {
+      from.current = e.clientY;
+      // A swipe up ends above the sheet: keep the pointer, so its release still arrives here.
+      e.currentTarget.setPointerCapture(e.pointerId);
+    },
+    onPointerUp: (e: PointerEvent) => {
+      const dy = e.clientY - (from.current ?? e.clientY);
+      from.current = null;
+      swiped.current = Math.abs(dy) > SWIPE;
+      if (swiped.current) setFolded(dy > 0);
+    },
+    onClick: () => {
+      // The click that ends a swipe is not a tap.
+      if (swiped.current) swiped.current = false;
+      else if (window.matchMedia('(width < 40rem)').matches) setFolded((f) => !f);
+    },
+  };
+  return { folded, grip };
+}
+
 /**
  * The element panel: slides in while the character stands on a tile and shows that element's
  * overview and properties, coloured with the family's accent. Esc closes it on the current tile
- * and Enter or Space opens it again (`usePanelKeys`). Loaded as its own chunk with the element
+ * and Enter or Space opens it again (`usePanelKeys`). On a phone it is a sheet along the bottom
+ * that folds to its header (`useSheetFold`), so the table can be reached. Loaded as its own chunk with the element
  * data, so the shell stays small (docs/adr/0005-element-panel-data.md).
  */
 export function ElementPanel() {
@@ -80,6 +115,7 @@ export function ElementPanel() {
   const panel = useRef<HTMLElement>(null);
   const focusNext = useRef(false);
   usePanelKeys(panel, focusNext);
+  const { folded, grip } = useSheetFold();
   // Keep showing the last element while the panel slides out.
   const [shown, setShown] = useState<Element | null>(null);
   // The element shown before this one, for the "compared with" line.
@@ -109,39 +145,51 @@ export function ElementPanel() {
       tabIndex={-1}
       className="panel"
       data-open={open}
+      data-folded={folded}
       inert={!open}
       aria-labelledby="panel-name"
       data-element={element.number}
       style={style}
     >
-      <header className="panel-head">
-        <p className="panel-symbol" aria-hidden="true">
-          {element.symbol}
-        </p>
-        <div>
-          <p className="panel-number">
-            <span className="visually-hidden">Atomic number </span>
-            {element.number}
-          </p>
-          <h2 id="panel-name">{element.name}</h2>
-          <p className="panel-meta">
-            {CATEGORY_LABELS[element.category]} · {placement(element)}
-          </p>
-        </div>
-      </header>
-      <Highlights element={element} previous={previous} />
-      <p className="panel-actions">
+      <div className="panel-grip" {...grip}>
         <button
           type="button"
-          className="panel-add"
-          onClick={() => useAppStore.getState().pickUpAtom(element.symbol)}
-          aria-keyshortcuts="C"
-        >
-          Add to Combine <kbd>C</kbd>
-        </button>
-      </p>
-      <Tabs element={element} open={open} />
-      <p className="panel-source">Data: PubChem (NIH) and Wikidata.</p>
+          className="panel-handle"
+          aria-label="Details"
+          aria-expanded={!folded}
+          aria-controls="panel-details"
+        />
+        <header className="panel-head">
+          <p className="panel-symbol" aria-hidden="true">
+            {element.symbol}
+          </p>
+          <div>
+            <p className="panel-number">
+              <span className="visually-hidden">Atomic number </span>
+              {element.number}
+            </p>
+            <h2 id="panel-name">{element.name}</h2>
+            <p className="panel-meta">
+              {CATEGORY_LABELS[element.category]} · {placement(element)}
+            </p>
+          </div>
+        </header>
+      </div>
+      <div id="panel-details" className="panel-details">
+        <Highlights element={element} previous={previous} />
+        <p className="panel-actions">
+          <button
+            type="button"
+            className="panel-add"
+            onClick={() => useAppStore.getState().pickUpAtom(element.symbol)}
+            aria-keyshortcuts="C"
+          >
+            Add to Combine <kbd>C</kbd>
+          </button>
+        </p>
+        <Tabs element={element} open={open} />
+        <p className="panel-source">Data: PubChem (NIH) and Wikidata.</p>
+      </div>
     </aside>
   );
 }

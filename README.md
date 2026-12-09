@@ -28,7 +28,7 @@ The table under two lenses: height by density, colour by melting point.
 ## Controls
 
 - Walk: WASD or the arrow keys; hold Shift to walk slowly. Walk into a tile too tall to step onto and the figure climbs its face; let go and it drops back down. Or click or tap a tile and the figure walks to it, climbing whatever is in the way.
-- Touch: drag on the scene and a joystick appears under your thumb (phones), or use the pad at the bottom left (larger touch screens). Tap a tile to walk there; pinch to zoom.
+- Touch: drag on the scene and a joystick appears under your thumb (phones), or use the pad at the bottom left (larger touch screens). Tap a tile to walk there; pinch to zoom. On a phone the element sheet folds to its header: tap its handle or swipe it down, and tap or swipe up to open it again.
 - Step tile to tile: I, J, K, L. Step by atomic number: `[` and `]`.
 - Back to the table: R or Home (a "Back to the table" button also appears after a couple of seconds off it).
 - Zoom: mouse wheel, pinch, or `+` / `-`.
