@@ -36,3 +36,13 @@ Sound is synthesised with the WebAudio API directly, from numbers the app alread
 - With sound never switched on, the per-frame cost in the scene is one null check.
 - How it sounds cannot be checked by a test or in a headless browser. Tests cover the maths, that no `AudioContext` exists before a gesture, that nodes are created after one, and that the rendered signal is neither silent nor near clipping; the timbres are tuned by ear through `?tune`.
 - Timbres are a first pass. Overall levels, the top pitch, the span and the ring time live in `CONFIG.sound`; each family's voice is a row in a table in `core/sound.ts`. Tuning touches neither the engine nor the scene.
+
+## Amendment (2026-12-09): the sounds left out, a volume control and a hero's voice
+
+The basic chime and footsteps have been heard (2026-12-08), which was the condition for the rest.
+
+- **Motions and Combine.** Climbing a tile's face plays a small rising tick per step; a leap plays a whoosh, filtered noise swept up and down over the flight; picking up an atom plays a short pop and tossing one a soft drop; a compound forming plays a chord of the carried atoms' own chime notes (each note once, at most four, a few milliseconds apart). Each is a row of numbers in `core/sound.ts` played by the existing blip or noise voices, so the engine gains no new kind of node. They sit below the chime in level and are capped like it, so a fast run of climbs or pick-ups never piles up.
+- **Where they come from.** The character reports climb steps and leaps through the same hook it uses for footsteps and reactions. Pick-up, toss and forming come from the store, which the engine already listens to. The scene still never imports the engine.
+- **Volume.** A slider beside the Sound button, shown while sound is on, sets the master gain; the level is kept in `localStorage` (`elemental:volume`) beside the on/off flag. Muting stays the button and `M`.
+- **A hero's voice.** A hero theme ([ADR 25](0025-hero-overrides.md)) may name its own chime voice. Gold rings brighter than the other transition metals. The tile keeps its pitch: the voice changes the timbre only.
+- **Still left out.** A chime scale by period and group instead of the square root of the atomic number: only listening can choose between them, so it waits on the person. Interface clicks and music stay out.

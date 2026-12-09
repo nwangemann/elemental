@@ -10,10 +10,10 @@ This section is the current state; the decision and its amendments below are the
 | Gzipped JavaScript                             | Budget | Ceiling in `size:check` | Measured (2026-12-09) |
 | ---------------------------------------------- | ------ | ----------------------- | --------------------- |
 | Shell (the entry chunk and its static imports) | 100 KB | 76 KB                   | 73 KB                 |
-| All chunks together                            | 450 KB | 332 KB                  | 332.1 KB              |
+| All chunks together                            | 450 KB | 334 KB                  | 332.1 KB              |
 
 - The budgets are the limits that matter to a visitor and have not changed since the decision. The ceilings sit just above the measured sizes, so growth is noticed, and are raised only on purpose, with an amendment here.
-- `size:check` rounds to a whole kilobyte, so the total fails from 332.5 KB: about 0.4 KB is left.
+- `size:check` rounds to a whole kilobyte, so the total fails from 334.5 KB: the room left is for the sound follow-ups, and the ceiling comes back down to just above their measured size.
 - A feature larger than that starts with a trim or with an amendment that raises the total ceiling.
 
 ## Context
@@ -129,3 +129,7 @@ The showcase mesh ([ADR 28](0028-showcase-mesh.md)) needs three's physical mater
 Half-lives ([ADR 29](0029-half-lives.md)) are estimated at about 0.8 KB gzipped: two short columns in the element data, the tick's scale, and the panel's row and wording. The total stood at 330.9 KB, 0.6 KB under the point where the check fails. The total ceiling goes from 331 to 332 KB while they are built, and is set again from the measured size when they are done. The shell ceiling (76 KB) and the budgets are unchanged.
 
 Built (2026-12-09): half-lives came to 0.66 KB, under the estimate: the two data columns, the tick's scale and burst, and the panel's row, units and wording. The total is 331.5 KB and the shell 73 KB. The ceiling stays at 332 KB, just above the measured total.
+
+## Amendment (2026-12-09): room for the sound follow-ups
+
+The sounds ADR 22 left out (climbing, leaping, picking up and tossing atoms, a compound forming), a volume control and a hero's own chime voice ([ADR 22](0022-sound.md), amendment of 2026-12-09) are estimated at about 1.5 KB gzipped, most of it in the engine's lazy chunk, which a visitor who never switches sound on does not download. The total stood at 332.1 KB, 0.4 KB under the point where the check fails. The total ceiling goes from 332 to 334 KB while they are built, and is set again from the measured size when they are done. The shell ceiling (76 KB) and the budgets are unchanged.
