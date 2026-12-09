@@ -26,3 +26,4 @@ The canvas runs with React Three Fiber's `frameloop="demand"`, and one component
 - Idle rendering drops from the display rate to about 20 fps: 21 fps measured on a 120 Hz display, and `npm run perf` reports idle frames (`perf:idle`).
 - The `?perf` overlay's frame interval reads the idle rate (about 50 ms) while the scene is still; walk to read frame cost.
 - A new animation that runs without input must count as busy in `FramePacer`, or it plays at the idle rate after the settle time. Slow ambient motion (breathing, glows) can stay at the idle rate.
+- The figure's idle acts follow that rule (Phase 21): looks, waves, stretches and the seated rest stay at the idle rate, while a foot tap, sitting down and an act fading out when the figure is moved count as busy (`idleActing` in `core/gait.ts`).

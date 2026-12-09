@@ -4,6 +4,7 @@ import type { Activation } from '../core/activation.ts';
 import { CONFIG } from '../core/config.ts';
 import { speedOf, type ControllerState } from '../core/controller.ts';
 import type { InputState } from '../core/input.ts';
+import { idleActing, type GaitState } from '../core/gait.ts';
 import { LEDGE_STAND, type LedgeState } from '../core/ledge.ts';
 import { poseMoved, stepPacer, wakePacer, type Pacer } from '../core/pacer.ts';
 import type { EraEase } from '../core/discovery.ts';
@@ -43,6 +44,7 @@ export function FramePacer({
   form,
   particles,
   atom,
+  gait,
 }: {
   pacer: Pacer;
   controller: ControllerState;
@@ -62,6 +64,8 @@ export function FramePacer({
   particles: ParticleFlag;
   /** Set while the atom overhead turns. */
   atom: ParticleFlag;
+  /** The figure's gait: its quick idle acts (a foot tap, sitting down) need every frame. */
+  gait: GaitState;
 }) {
   const invalidate = useThree((s) => s.invalidate);
   const pose = useMemo(() => new Float64Array(7), []);
@@ -110,6 +114,7 @@ export function FramePacer({
       form.moving ||
       particles.moving ||
       atom.moving ||
+      idleActing(gait, CONFIG.character) ||
       era.moved ||
       era.moving;
     const wait = stepPacer(pacer, delta, busy, CONFIG.pacing);

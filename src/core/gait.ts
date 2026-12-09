@@ -98,6 +98,11 @@ export const ACT_STRETCH = 3;
 export const ACT_TAP = 4;
 /** The acts' turns once bored, from the first period that starts at `boredAfter`. */
 const BORED = [ACT_STRETCH, ACT_LOOK, ACT_TAP, ACT_WAVE];
+/**
+ * Below this speed, units/s, the figure counts as standing: a stop eases the velocity toward 0
+ * without ever reaching it, so an exact 0 would never come after the first walk.
+ */
+const STILL_SPEED = 1e-3;
 /** Taps in one foot-tap act. */
 const TAPS = 5;
 /** Hands on hips for a tap: arms back and out, radians. */
@@ -213,7 +218,7 @@ export function stepGait(
 ): void {
   const s = Math.max(0, speed);
   state.time += dt;
-  if (idle && s === 0) state.still += dt;
+  if (idle && s < STILL_SPEED) state.still += dt;
   else rouse(state);
   state.rouse = state.rouse > 1e-3 ? damp(state.rouse, 0, p.rouseRate, dt) : 0;
   state.phase = (state.phase + (s * dt) / p.strideLength) % 1;

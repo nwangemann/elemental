@@ -28,6 +28,7 @@ import {
   GESTURE_REACH,
   GESTURE_TOSS,
   poseOf,
+  rouse,
   startGesture,
   stepArms,
   stepGait,
@@ -81,7 +82,8 @@ export const CHARACTER_FRAME_PRIORITY = -1;
  * reduced motion). A fly-to is a leap (`core/leap.ts`): arms up as it leaves, out to the sides as
  * it comes down. While a lens or a Combine context moves the tile it stands on, it holds its arms
  * out to balance (`footingMoves`; not with reduced motion). Left standing, it looks around or
- * waves every few seconds (the gait's idle acts; not with reduced motion). A few tiles answer it
+ * waves every few seconds; left longer it stretches, taps a foot and then sits until moved
+ * (the gait's idle acts; not with reduced motion). A few tiles answer it
  * (`core/reactions.ts`, ADR 23): walking onto a gas lighter than air it floats up in a slow hop,
  * onto anything denser than lead it stomps, every landing is lighter or heavier to match, and an
  * element with no stable isotope sets off a burst of ticks, each a small shiver.
@@ -231,6 +233,11 @@ export function Character({
     const onWall = ledge.mode === LEDGE_CLIMB;
     if (onWall) stepGait(gait, p.climbSpeed, dt, p);
     else if (ledge.mode === LEDGE_STAND) stepGait(gait, speedOf(controller), dt, p, !reduced);
+    // Anything that moves the figure ends an idle act or a sit at once: a key or the stick
+    // pressing (even into a wall), a hop, a fall or a leap.
+    if (intent.x !== 0 || intent.z !== 0 || ledge.mode !== LEDGE_STAND || leapAt >= 0) {
+      rouse(gait);
+    }
     // Arms out to the sides: coming down from a leap, or balancing while a lens moves the tile
     // underfoot (not with reduced motion, where a lens moves it in one frame).
     const on = standingOn(ledge);

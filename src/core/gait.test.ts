@@ -249,6 +249,10 @@ describe('gait', () => {
     expect(wave.rightArmOut).toBeGreaterThan(P.idleWave - 0.31);
     expect(wave.leftArmOut).toBeCloseTo(0, 10);
 
+    // A stop that eases the speed toward 0 without reaching it still counts as standing.
+    const eased = createGait();
+    for (let i = 0; i < 60; i++) stepGait(eased, 1e-6, 1 / 60, P);
+    expect(eased.still).toBeCloseTo(1, 5);
     const g = run(0, P.idlePeriod + 0.5);
     expect(g.still).toBeCloseTo(P.idlePeriod + 0.5, 1);
     stepGait(g, 1, 1 / 60, P);

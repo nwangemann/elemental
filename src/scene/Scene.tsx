@@ -208,6 +208,7 @@ export function Scene({ onPerf }: { onPerf?: (report: Readonly<PerfReport>) => v
           form={formClock}
           particles={particles}
           atom={atomFlag}
+          gait={gait}
         />
       </Canvas>
       <Joystick stick={stick} />
