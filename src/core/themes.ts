@@ -33,7 +33,26 @@ export interface Theme {
   /** Interface accent (headings, rules, the symbol) and the ink for text on an accent fill. */
   accent: string;
   accentInk: string;
+  /** What the showcase mesh adds while the figure stands on the tile (ADR 28); none if left out. */
+  showcase?: Showcase;
 }
+
+/**
+ * What one physical material adds to the tile underfoot (`scene/Showcase.tsx`, ADR 28), each at
+ * full strength: a clear coat (0–1) and its roughness, thin-film iridescence (0–1) and the film's
+ * thickness in nanometres, which sets its colours, and `liquid` (0–1), how far a solid tile's top
+ * ripples as a liquid one does.
+ */
+export interface Showcase {
+  coat: number;
+  coatRoughness: number;
+  iridescence: number;
+  film: number;
+  liquid: number;
+}
+
+/** `[coat, coatRoughness, iridescence, film, liquid]`; what is left out is 0 (film: 400 nm). */
+type Show = [number, number, number?, number?, number?];
 
 type Awake = Omit<TileSurface, 'glowColor'> & { glowColor?: string };
 /** `[burst, rate, speed, spread, pull, life, size]` and a colour, the wake colour if left out. */
@@ -50,6 +69,7 @@ function family(
   particles: Particles,
   wake: string = CATEGORY_COLORS[category],
   accent: string = wake,
+  show?: Show,
 ): Theme {
   const [burst, rate, speed, spread, pull, life, size, particleColor = wake] = particles;
   return {
@@ -59,6 +79,15 @@ function family(
     particles: { burst, rate, speed, spread, pull, life, size, color: particleColor },
     accent,
     accentInk: LABEL_COLOR,
+    ...(show && {
+      showcase: {
+        coat: show[0],
+        coatRoughness: show[1],
+        iridescence: show[2] ?? 0,
+        film: show[3] ?? 400,
+        liquid: show[4] ?? 0,
+      },
+    }),
   };
 }
 
@@ -124,6 +153,10 @@ export const THEMES: Readonly<Record<Category, Theme>> = {
     },
     // Slow crystal motes.
     [7, 1.5, 0.35, 0.4, 0, 1.4, 0.04, '#1fbfa8'],
+    undefined,
+    undefined,
+    // Glass over the crystal.
+    [1, 0.03],
   ),
   nonmetal: family(
     'nonmetal',
@@ -161,6 +194,10 @@ export const THEMES: Readonly<Record<Category, Theme>> = {
     },
     // Glowing motes held over the tile.
     [8, 2.5, 0.15, 0.8, 0.05, 2.4, 0.045, '#8a4dff'],
+    undefined,
+    undefined,
+    // The glass of the tube.
+    [1, 0.05],
   ),
   lanthanide: family(
     'lanthanide',
@@ -174,6 +211,10 @@ export const THEMES: Readonly<Record<Category, Theme>> = {
     },
     // Pink glints.
     [7, 1.5, 0.3, 0.6, 0, 0.9, 0.035, '#ff4fb8'],
+    undefined,
+    undefined,
+    // Rare-earth shimmer: colours that shift with the angle.
+    [0.5, 0.1, 1, 420],
   ),
   actinide: family(
     'actinide',
@@ -211,6 +252,9 @@ export const HEROES: Readonly<Partial<Record<string, Theme>>> = {
     // Flecks of gold leaf tossed up, glittering down.
     [14, 3, 0.9, 0.7, -1.6, 1.3, 0.04, '#fff1b8'],
     '#ffc530',
+    undefined,
+    // Polished: a sharp clear coat over the brushed gold.
+    [1, 0.04],
   ),
   Cu: family(
     'transition',
@@ -224,6 +268,9 @@ export const HEROES: Readonly<Partial<Record<string, Theme>>> = {
     // Fewer, slower flecks than gold, in pale copper.
     [10, 2, 0.6, 0.7, -1.2, 1.2, 0.04, '#ffd2ad'],
     '#e8834a',
+    undefined,
+    // Polished.
+    [1, 0.05],
   ),
   Ag: family(
     'transition',
@@ -237,6 +284,9 @@ export const HEROES: Readonly<Partial<Record<string, Theme>>> = {
     // Quick, cool sparkles: the tile is too pale for white ones to show.
     [12, 3, 0.7, 0.8, -0.8, 1, 0.04, '#9fd4ff'],
     '#eef2f6',
+    undefined,
+    // A mirror polish.
+    [1, 0.02],
   ),
   Hg: family(
     'transition',
@@ -251,6 +301,9 @@ export const HEROES: Readonly<Partial<Record<string, Theme>>> = {
     // Heavy bright beads that hop and drop straight back.
     [10, 3, 1.1, 0.9, -3, 1.2, 0.06, '#ffffff'],
     '#8a949f',
+    undefined,
+    // A liquid mirror: a sharp coat on a top that ripples.
+    [1, 0.02, 0, 0, 1],
   ),
   Fe: family(
     'transition',
@@ -279,6 +332,8 @@ export const HEROES: Readonly<Partial<Record<string, Theme>>> = {
     '#72777f',
     // Graphite is too dark for text on the panel: the accent is the diamond's.
     '#d9f3ff',
+    // Diamond: a hard gloss with fire in it.
+    [1, 0.02, 0.6, 450],
   ),
   Ne: family(
     'noble-gas',
@@ -334,6 +389,9 @@ export const HEROES: Readonly<Partial<Record<string, Theme>>> = {
     // A few slow champagne motes that linger.
     [6, 1.5, 0.2, 0.6, 0.05, 2, 0.045, '#d6b27c'],
     '#e6dfd2',
+    undefined,
+    // A satin polish, softer than silver's.
+    [0.8, 0.12],
   ),
   Cl: family(
     'halogen',
@@ -363,6 +421,8 @@ export const HEROES: Readonly<Partial<Record<string, Theme>>> = {
     '#7684a8',
     // The wafer's blue-grey is too dark for panel text: the accent is the signal's mint.
     '#7df0cf',
+    // A wafer: the thin oxide film throws colours.
+    [1, 0.03, 1, 380],
   ),
   O: family(
     'nonmetal',
@@ -377,6 +437,9 @@ export const HEROES: Readonly<Partial<Record<string, Theme>>> = {
     // Pale bubbles that rise and keep rising.
     [10, 3, 0.25, 0.5, 0.45, 2, 0.05, '#eaf7ff'],
     '#9ccfff',
+    undefined,
+    // Liquid oxygen: a wet top that ripples.
+    [0.7, 0.05, 0, 0, 1],
   ),
   H: family(
     'nonmetal',
