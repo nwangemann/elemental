@@ -234,6 +234,9 @@ export const CONFIG_DEFAULTS = {
     chimeRing: 1,
     /** Level of an element reaction's sound (float, stomp, tick) before the master. */
     reactGain: 0.4,
+    /** Level of a motion's sound (climb, leap, pick-up, toss), and the gap between a chord's notes, s. */
+    motionGain: 0.3,
+    chordSpread: 0.04,
   },
   reactions: {
     /**
@@ -490,6 +493,8 @@ export const CONFIG_RANGES: { [G in ConfigGroup]: { [K in keyof Config[G]]: Rang
     stepGain: { min: 0, max: 1, step: 0.01 },
     chimeRing: { min: 0.2, max: 3, step: 0.05 },
     reactGain: { min: 0, max: 1, step: 0.01 },
+    motionGain: { min: 0, max: 1, step: 0.01 },
+    chordSpread: { min: 0, max: 0.2, step: 0.005 },
   },
   reactions: {
     floatHeight: { min: 0, max: 1, step: 0.01 },

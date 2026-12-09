@@ -1,7 +1,20 @@
 import { describe, expect, it } from 'vitest';
 import { CONFIG_DEFAULTS } from './config.ts';
 import { CATEGORIES } from './elements/categories.ts';
-import { chimeOf, chimePitch, chimeStep, footstepOf, reactionSound } from './sound.ts';
+import {
+  CHORD_NOTES,
+  MOTION_CLIMB,
+  MOTION_PICK,
+  MOTION_TOSS,
+  chimeOf,
+  chimePitch,
+  chimeStep,
+  footstepOf,
+  formChord,
+  motionSound,
+  reactionSound,
+  whooshOf,
+} from './sound.ts';
 
 const P = CONFIG_DEFAULTS.sound;
 const NUMBERS = Array.from({ length: 118 }, (_, i) => i + 1);
@@ -133,5 +146,67 @@ describe('reaction sounds', () => {
       // A heavy landing's strength can pass 1; the level does not.
       expect(reactionSound(kind, 1.5, P).gain).toBe(full.gain);
     }
+  });
+});
+
+describe('motion sounds', () => {
+  it('pops up for a pick-up and falls for a toss', () => {
+    const pick = motionSound(MOTION_PICK, 0, P);
+    const toss = motionSound(MOTION_TOSS, 0, P);
+    expect(pick.to).toBeGreaterThan(pick.from);
+    expect(toss.to).toBeLessThan(toss.from);
+  });
+
+  it('raises a climb tick as the climb goes up, by an octave at most', () => {
+    const low = motionSound(MOTION_CLIMB, 0, P);
+    const high = motionSound(MOTION_CLIMB, 1, P);
+    expect(high.from).toBeCloseTo(low.from * 2);
+    expect(motionSound(MOTION_CLIMB, 5, P).from).toBeCloseTo(high.from);
+    expect(motionSound(MOTION_PICK, 1, P).from).toBe(motionSound(MOTION_PICK, 0, P).from);
+  });
+
+  it('stays short, quieter than a chime and scales with motionGain', () => {
+    for (const kind of [MOTION_CLIMB, MOTION_PICK, MOTION_TOSS]) {
+      const blip = motionSound(kind, 0.5, P);
+      expect(blip.length).toBeLessThanOrEqual(0.2);
+      expect(blip.attack).toBeLessThan(blip.length);
+      expect(blip.gain).toBeGreaterThan(0);
+      expect(blip.gain).toBeLessThan(P.chimeGain);
+      expect(motionSound(kind, 0.5, { ...P, motionGain: 0 }).gain).toBe(0);
+    }
+  });
+
+  it('sweeps a leap whoosh upward, for about the leap, and bounds its length', () => {
+    const w = whooshOf(0.8, P);
+    expect(w.high).toBeGreaterThan(w.low);
+    expect(w.length).toBe(0.8);
+    expect(whooshOf(0, P).length).toBe(0.25);
+    expect(whooshOf(9, P).length).toBe(2);
+    expect(w.gain).toBeLessThan(P.chimeGain);
+  });
+});
+
+describe('forming chord', () => {
+  it('plays each element once, lightest first, a strum apart', () => {
+    const chord = formChord(
+      [
+        [8, 'nonmetal'],
+        [1, 'nonmetal'],
+        [1, 'nonmetal'],
+      ],
+      P,
+    );
+    expect(chord).toHaveLength(2);
+    expect(chord[0]!.chime.partials[0]!.frequency).toBe(chimePitch(1, P));
+    expect(chord[1]!.delay).toBeCloseTo(P.chordSpread);
+  });
+
+  it('caps the notes and keeps the whole chord no louder than a chime', () => {
+    const many = NUMBERS.slice(0, 9).map((n) => [n, CATEGORIES[n % CATEGORIES.length]!] as const);
+    const chord = formChord(many, P);
+    expect(chord).toHaveLength(CHORD_NOTES);
+    const each = chord.map((n) => n.chime.partials.reduce((sum, q) => sum + q.gain, 0));
+    for (const level of each) expect(level).toBeCloseTo(P.chimeGain / Math.sqrt(CHORD_NOTES));
+    expect(formChord([], P)).toEqual([]);
   });
 });

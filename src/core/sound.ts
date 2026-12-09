@@ -20,6 +20,10 @@ export interface SoundParams {
   chimeRing: number;
   /** Level of a reaction's sound before the master, 0–1. */
   reactGain: number;
+  /** Level of a motion's sound (climb, leap, pick-up, toss) before the master, 0–1. */
+  motionGain: number;
+  /** Seconds between the notes of a forming chord. */
+  chordSpread: number;
 }
 
 /** A major pentatonic scale, in semitones above its root: any two notes of it sit well together. */
@@ -254,4 +258,78 @@ const BLIPS: readonly (readonly [number, number, number, number, number])[] = [
 export function reactionSound(kind: number, strength: number, p: SoundParams): Blip {
   const [from, to, length, attack, level] = BLIPS[kind - 1]!;
   return { from, to, length, attack, gain: level * Math.min(1, strength) * p.reactGain };
+}
+
+/** Motion sounds (ADR 22, 2026-12-09), for `motionSound`: a climb step, an atom picked up or tossed. */
+export const MOTION_CLIMB = 1;
+export const MOTION_PICK = 2;
+export const MOTION_TOSS = 3;
+
+/** By motion kind, as for `BLIPS`: from, to, length, attack, level. */
+const MOTIONS: readonly (readonly [number, number, number, number, number])[] = [
+  // Climb: a small tick that rises a little; `motionSound` lifts it with the height climbed.
+  [900, 1100, 0.04, 0.002, 0.5],
+  // Pick-up: a quick upward pop.
+  [600, 1400, 0.06, 0.002, 0.6],
+  // Toss: a soft fall.
+  [500, 180, 0.15, 0.005, 0.5],
+];
+
+/**
+ * The sound of motion `kind`. `amount` (0–1) is how far up the face a climb has got, which
+ * raises its tick by up to an octave, so a climb is heard to go up; the other kinds ignore it.
+ */
+export function motionSound(kind: number, amount: number, p: SoundParams): Blip {
+  const [from, to, length, attack, level] = MOTIONS[kind - 1]!;
+  const lift = kind === MOTION_CLIMB ? 2 ** Math.min(1, Math.max(0, amount)) : 1;
+  return { from: from * lift, to: to * lift, length, attack, gain: level * p.motionGain };
+}
+
+/** A leap's whoosh: noise through a band-pass whose centre sweeps from `low` up to `high` and back. */
+export interface Whoosh {
+  low: number;
+  high: number;
+  q: number;
+  /** Seconds in all; the peak is a third of the way in. */
+  length: number;
+  gain: number;
+}
+
+/** The whoosh for a leap of `length` seconds, kept between a quarter of a second and two. */
+export function whooshOf(length: number, p: SoundParams): Whoosh {
+  return {
+    low: 300,
+    high: 2400,
+    q: 1.4,
+    length: Math.min(2, Math.max(0.25, length)),
+    gain: 0.7 * p.motionGain,
+  };
+}
+
+/** One note of a chord, `delay` seconds after the first. */
+export interface ChordNote {
+  delay: number;
+  chime: Chime;
+}
+
+/** The most notes a forming chord plays: more would blur into a cluster. */
+export const CHORD_NOTES = 4;
+
+/**
+ * The chord for a compound forming: the chime of each distinct element carried, lightest
+ * (highest) first, at most `CHORD_NOTES` of them, `chordSpread` s apart like a strummed chord.
+ * The notes share the chime's level, so a big compound is no louder than a single chime.
+ */
+export function formChord(
+  elements: readonly (readonly [number, Category])[],
+  p: SoundParams,
+): ChordNote[] {
+  const seen = new Map<number, Category>();
+  for (const [number, category] of elements) seen.set(number, category);
+  const notes = [...seen].toSorted((a, b) => a[0] - b[0]).slice(0, CHORD_NOTES);
+  const shared = { ...p, chimeGain: p.chimeGain / Math.sqrt(notes.length) };
+  return notes.map(([number, category], i) => ({
+    delay: i * p.chordSpread,
+    chime: chimeOf(number, category, shared),
+  }));
 }
