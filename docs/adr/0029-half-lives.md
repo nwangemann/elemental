@@ -27,3 +27,5 @@ Alternatives: Wikidata with a list of corrections (the list would be as long as 
 - The values for the heaviest elements rest on a handful of atoms and carry wide uncertainty; they change when new evaluations are published, and the left-out list needs a look whenever the data is refreshed.
 - A burst is no longer the same length on every radioactive tile, so tests count ticks per element.
 - [ADR 3](0003-bundle-budget.md)'s total ceiling is raised for the phase and set again from the measured size when it is built.
+- Built, it is 0.66 KB of gzipped JavaScript. 38 elements carry a half-life, from oganesson-294 (0.58 ms) to bismuth-209 (2.01 × 10¹⁹ years); 37 of them tick, with six ticks on thorium and sixteen on oganesson. Frame work is unchanged (0.3 ms median).
+- Tests pin which elements carry a half-life, the units the panel writes, and the tick counts; how the different bursts sound and feel has not been judged by a person.
