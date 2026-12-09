@@ -44,6 +44,12 @@ export const elementSchema = z
     discoveredInAntiquity: z.boolean(),
     discoverers: z.array(z.string().min(1)),
     namedAfter: z.array(z.string().min(1)),
+    /**
+     * Half-life of the longest-lived known isotope, s, and that isotope's mass number; both null
+     * when the element has a stable isotope (ADR 29).
+     */
+    halfLife: z.number().positive().nullable(),
+    halfLifeIsotope: z.number().int().positive().nullable(),
   })
   .strict();
 

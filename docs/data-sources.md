@@ -2,10 +2,11 @@
 
 Element data is fetched at build time by `npm run data` (`scripts/build-elements.ts`), validated, and committed as `src/data/elements.json`, stored by column (one array per field, ADR 3). The app makes no runtime API calls. Re-run the script to refresh; the output is sorted and stable, so the diff shows exactly what changed.
 
-| Source                                                                                                              | Licence                    | Fields taken                                                                                                                                                                                                                      |
-| ------------------------------------------------------------------------------------------------------------------- | -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [PubChem periodic table](https://pubchem.ncbi.nlm.nih.gov/periodic-table/) (NIH, `pug/periodictable/JSON`, keyless) | US government work, public | Name, symbol, atomic weight, electron configuration, electronegativity, atomic radius, first ionization energy, electron affinity, oxidation states, standard state, melting and boiling points, density, family, year discovered |
-| [Wikidata](https://www.wikidata.org/) (SPARQL endpoint)                                                             | CC0                        | Discoverers (P61), named after (P138); the item ID only joins rows and is not kept                                                                                                                                                |
+| Source                                                                                                                                | Licence                                                 | Fields taken                                                                                                                                                                                                                      |
+| ------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [PubChem periodic table](https://pubchem.ncbi.nlm.nih.gov/periodic-table/) (NIH, `pug/periodictable/JSON`, keyless)                   | US government work, public                              | Name, symbol, atomic weight, electron configuration, electronegativity, atomic radius, first ionization energy, electron affinity, oxidation states, standard state, melting and boiling points, density, family, year discovered |
+| [Wikidata](https://www.wikidata.org/) (SPARQL endpoint)                                                                               | CC0                                                     | Discoverers (P61), named after (P138); the item ID only joins rows and is not kept                                                                                                                                                |
+| [IAEA Live Chart of Nuclides](https://www-nds.iaea.org/relnsd/vcharthtml/VChartHTML.html) (data API, `fields=ground_states`, keyless) | IAEA Nuclear Data Section terms of use; cite the source | Half-life in seconds and mass number of each nuclide's ground state, from the evaluated ENSDF files; kept only as the longest-lived isotope of each element with no stable one                                                    |
 
 Only fields the app reads are kept (ADR 17): PubChem's CPK colour is not taken into `elements.json` (combine mode keeps it for the elements its compounds use, below).
 
@@ -47,9 +48,18 @@ Three of combine mode's contexts carry each element's share by mass, transcribed
 
 The body and crust figures were read from the Wikipedia tables, which cite the books; the books themselves were not checked. The body table's fraction-of-mass column averages several uncited references, so only its kilogram column, cited to Emsley, is used.
 
+## Half-lives
+
+`halfLife` (seconds) and `halfLifeIsotope` (a mass number) describe the longest-lived known isotope of an element that has no stable one: technetium, promethium, and bismuth onward, 38 elements. Both are null for the other 80 ([ADR 29](adr/0029-half-lives.md)). The script reads every nuclide from the IAEA table, drops the elements with a nuclide marked stable, and keeps the longest half-life of each of the rest, rounded to five significant figures. Half-lives given only as a limit are passed over.
+
+- **Eight isotopes are left out:** bohrium-278, hassium-278, meitnerium-282, darmstadtium-282, roentgenium-286, copernicium-286, nihonium-290 and flerovium-290. They come from one decay chain reported in 2016 that has not been confirmed, and would otherwise be their elements' longest-lived by a wide margin. The list is `UNCONFIRMED_ISOTOPES` in `src/core/elements/normalize.ts`.
+- **The heaviest values are rough.** From about rutherfordium on, a half-life rests on a few atoms: oganesson-294's 0.58 ms is quoted with an uncertainty of +0.44 and −0.18 ms.
+- **Wikidata was checked first and not used:** its isotope half-lives gave einsteinium a wrong longest-lived isotope, had none for oganesson and were out of date for lawrencium and rutherfordium.
+- Values were fetched on 2026-12-09.
+
 ## Element reactions
 
-Element reactions ([ADR 23](adr/0023-element-reactions.md)) add no data; they read `density` and `standardState` from the element data above and use two reference values, both in `src/core/reactions.ts`:
+Element reactions ([ADR 23](adr/0023-element-reactions.md)) add no data; they read `density`, `standardState` and `halfLife` from the element data above and use two reference values, both in `src/core/reactions.ts`:
 
 - **Density of air: 0.001292 g/cm³.** Dry air at 0 °C and 1 atm, the conditions PubChem's gas densities are given at, worked out from the ideal gas law with a mean molar mass of 28.96 g/mol. A gas below it floats: hydrogen, helium, neon, and nitrogen by a hair.
 - **No stable isotope: atomic number 43, 61, or 84 and above.** Technetium, promethium, and polonium onward have no stable isotope; this is textbook knowledge and no page was fetched for it. Bismuth-209 does decay, with a half-life near 2 × 10¹⁹ years, and is counted as stable here, as it is in everyday use.

@@ -51,7 +51,7 @@ Everything the scene shows is also available as text: a status line tells screen
 - Vite 8, TypeScript 7 (strict), oxlint, Prettier
 - Vitest for unit tests, Playwright for the browser tests (feature walkthroughs and an accessibility audit) and performance runs
 
-Element data comes from free public sources (PubChem, Wikidata), fetched at build time; see [docs/data-sources.md](docs/data-sources.md).
+Element data comes from free public sources (PubChem, Wikidata, the IAEA's nuclide data), fetched at build time; see [docs/data-sources.md](docs/data-sources.md).
 
 ## Run it
 

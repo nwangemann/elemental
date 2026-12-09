@@ -120,10 +120,71 @@ export const DISCOVERY_OVERRIDES: ReadonlyMap<number, number> = new Map([
   [20, 1808], // Ca: PubChem "Ancient" (lime); isolated by Davy
 ]);
 
-/** Merges both sources into validated elements, sorted by atomic number. */
+/**
+ * Isotopes the half-lives skip, as "atomic number-mass number": all eight come from one decay
+ * chain reported in 2016 and not seen again, and each would otherwise be its element's
+ * longest-lived by far (ADR 29). Look at this list whenever the data is refreshed.
+ */
+export const UNCONFIRMED_ISOTOPES: ReadonlySet<string> = new Set([
+  '107-278', // Bh
+  '108-278', // Hs
+  '109-282', // Mt
+  '110-282', // Ds
+  '111-286', // Rg
+  '112-286', // Cn
+  '113-290', // Nh
+  '114-290', // Fl
+]);
+
+/** The longest-lived isotope of an element with no stable one. */
+export interface LongestLived {
+  /** Half-life, s. */
+  seconds: number;
+  /** Mass number. */
+  mass: number;
+}
+
+/**
+ * Reads the IAEA Live Chart's ground-state table (CSV, one nuclide per row; see
+ * `scripts/build-elements.ts`) and gives, for each element with no stable isotope, its
+ * longest-lived one. Rows whose half-life is only a limit ("greater than") are passed over.
+ */
+export function longestLived(csv: string): Map<number, LongestLived> {
+  const [header = '', ...rows] = csv.trim().split('\n');
+  const columns = header.split(',');
+  const col = (name: string): number => {
+    const i = columns.indexOf(name);
+    if (i === -1) throw new Error(`IAEA column missing: ${name}`);
+    return i;
+  };
+  const c = {
+    z: col('z'),
+    n: col('n'),
+    halfLife: col('half_life'),
+    operator: col('operator_hl'),
+    seconds: col('half_life_sec'),
+  };
+  const stable = new Set<number>();
+  const longest = new Map<number, LongestLived>();
+  for (const row of rows) {
+    const cell = row.split(',');
+    const z = Number(cell[c.z]);
+    const mass = z + Number(cell[c.n]);
+    if (cell[c.halfLife] === 'STABLE') stable.add(z);
+    const seconds = Number(cell[c.seconds]);
+    if (!(seconds > 0) || /^[GL][TE]$/.test(cell[c.operator] ?? '')) continue;
+    if (UNCONFIRMED_ISOTOPES.has(`${z}-${mass}`)) continue;
+    if (seconds > (longest.get(z)?.seconds ?? 0)) longest.set(z, { seconds, mass });
+  }
+  for (const z of stable) longest.delete(z);
+  return longest;
+}
+
+/** Merges the sources into validated elements, sorted by atomic number. */
 export function buildElements(
   table: PubChemTable,
   wikidata: Map<number, WikidataFacts>,
+  halfLives: Map<number, LongestLived>,
 ): Element[] {
   const columns = table.Table.Columns.Column;
   const col = (name: string): number => {
@@ -162,6 +223,7 @@ export function buildElements(
     if (!facts) throw new Error(`No Wikidata facts for element ${number}`);
     const mass = parseNumber(get(c.mass));
     if (mass === null) throw new Error(`No atomic mass for element ${number}`);
+    const longest = halfLives.get(number);
 
     return {
       number,
@@ -188,6 +250,9 @@ export function buildElements(
       discoveredInAntiquity: year === 'Ancient',
       discoverers: facts.discoverers,
       namedAfter: facts.namedAfter,
+      // Five significant figures: more than any of these is known to.
+      halfLife: longest ? Number(longest.seconds.toPrecision(5)) : null,
+      halfLifeIsotope: longest?.mass ?? null,
     };
   });
 

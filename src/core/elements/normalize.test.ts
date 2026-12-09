@@ -1,9 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import pubchem from './__fixtures__/pubchem.json' with { type: 'json' };
 import wikidata from './__fixtures__/wikidata.json' with { type: 'json' };
+import iaea from './__fixtures__/iaea.csv?raw';
 import {
   DISCOVERY_OVERRIDES,
+  UNCONFIRMED_ISOTOPES,
   buildElements,
+  longestLived,
   groupWikidata,
   isRealLabel,
   parseConfiguration,
@@ -62,7 +65,11 @@ describe('groupWikidata', () => {
 });
 
 describe('buildElements', () => {
-  const elements = buildElements(pubchem as PubChemTable, groupWikidata(wikidata));
+  const elements = buildElements(
+    pubchem as PubChemTable,
+    groupWikidata(wikidata),
+    longestLived(iaea),
+  );
   const byNumber = new Map(elements.map((e) => [e.number, e]));
 
   it('merges both sources', () => {
@@ -86,6 +93,39 @@ describe('buildElements', () => {
   });
 });
 
+describe('longestLived', () => {
+  const longest = longestLived(iaea);
+
+  it('gives the longest half-life of an element with no stable isotope', () => {
+    expect(longest.get(92)).toEqual({ seconds: 1.4099634525447706e17, mass: 238 });
+    expect(longest.get(118)).toEqual({ seconds: 0.00058, mass: 294 });
+  });
+
+  it('gives nothing for an element with a stable isotope', () => {
+    expect(longest.has(1)).toBe(false);
+    expect(longest.has(46)).toBe(false);
+    expect(longest.has(79)).toBe(false);
+  });
+
+  it('skips the unconfirmed isotopes and half-lives that are only a limit', () => {
+    expect(UNCONFIRMED_ISOTOPES.has('107-278')).toBe(true);
+    expect(longest.get(107)).toEqual({ seconds: 60, mass: 270 });
+    expect(longest.has(81)).toBe(false);
+  });
+
+  it('feeds the merged elements, rounded', () => {
+    const elements = buildElements(pubchem as PubChemTable, groupWikidata(wikidata), longest);
+    expect(elements.find((e) => e.number === 118)).toMatchObject({
+      halfLife: 0.00058,
+      halfLifeIsotope: 294,
+    });
+    expect(elements.find((e) => e.number === 79)).toMatchObject({
+      halfLife: null,
+      halfLifeIsotope: null,
+    });
+  });
+});
+
 describe('committed dataset', () => {
   it('has all 118 elements, valid and in order', () => {
     expect(validateElements(ELEMENTS)).toHaveLength(118);
@@ -97,6 +137,21 @@ describe('committed dataset', () => {
         yearDiscovered: year,
         discoveredInAntiquity: false,
       });
+  });
+
+  it('gives a half-life to the elements with no stable isotope, and only them', () => {
+    const unstable = ELEMENTS.filter((e) => e.halfLife !== null);
+    expect(unstable.map((e) => e.number)).toEqual([
+      43,
+      61,
+      ...Array.from({ length: 36 }, (_, i) => 83 + i),
+    ]);
+    for (const e of ELEMENTS) expect(e.halfLifeIsotope === null).toBe(e.halfLife === null);
+    for (const e of unstable)
+      expect(UNCONFIRMED_ISOTOPES.has(`${e.number}-${e.halfLifeIsotope}`)).toBe(false);
+    expect(ELEMENTS[91]).toMatchObject({ halfLife: 1.41e17, halfLifeIsotope: 238 });
+    expect(ELEMENTS[82]).toMatchObject({ halfLifeIsotope: 209 });
+    expect(ELEMENTS[117]).toMatchObject({ halfLife: 0.00058, halfLifeIsotope: 294 });
   });
 
   it('includes gold where expected', () => {

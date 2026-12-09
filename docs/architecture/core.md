@@ -12,7 +12,7 @@ Part of the [architecture](../architecture.md). `src/core` is pure TypeScript: n
 - `elements/categories.ts`: the fixed value lists (the ten families that drive tile colours and themes, states, blocks), free of zod so the app can import them.
 - `elements/schema.ts`: the zod schema and the `Element` type. Only the data script and tests run it; the app imports its types, so zod is not in the app bundle.
 - `elements/position.ts`: period, group and block from the atomic number.
-- `elements/normalize.ts`: turns PubChem's table and Wikidata's SPARQL rows into validated elements, dating fluorine, aluminium and calcium by isolation (`DISCOVERY_OVERRIDES`, [ADR 19](../adr/0019-discovery-timeline.md)). Used by the build script and its tests.
+- `elements/normalize.ts`: turns PubChem's table, Wikidata's SPARQL rows and the IAEA's nuclide table into validated elements, dating fluorine, aluminium and calcium by isolation (`DISCOVERY_OVERRIDES`, [ADR 19](../adr/0019-discovery-timeline.md)). `longestLived` reads the IAEA's nuclide table and gives the longest-lived isotope of each element with no stable one, passing over `UNCONFIRMED_ISOTOPES` ([ADR 29](../adr/0029-half-lives.md)). Used by the build script and its tests.
 - `elements/index.ts`: `ELEMENTS`, the committed dataset, and lookups. This is what the app imports.
 - `columns.ts`: `toColumns` and `fromColumns`, which store a generated table as one array per field and read rows back ([ADR 3](../adr/0003-bundle-budget.md)); the element and compound indexes read their JSON through `fromColumns`.
 
