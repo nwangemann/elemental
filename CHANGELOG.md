@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 0.11.0 — 2026-12-09
+
+Half-lives, a phone sheet that folds, and a figure that gets bored.
+
 - Leave the figure standing and it grows bored: after about 24 seconds it stretches, taps a foot and waves by turns, and after 45 it sits down on its feet until you move it. Any key, tap or leap stands it straight up again. With reduced motion it only stands.
 - Fixed: once the figure had walked anywhere, it never looked around or waved again when left alone.
 - With reduced motion on, a woken tile's glow holds steady instead of pulsing: the noble gases, the radioactive tiles and mercury's sheen no longer breathe.
