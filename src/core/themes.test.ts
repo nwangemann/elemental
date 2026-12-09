@@ -54,8 +54,8 @@ describe('accentTokens', () => {
 describe('HEROES', () => {
   const bySymbol = new Map(ELEMENTS.map((e) => [e.symbol, e]));
 
-  it('holds copper, silver, gold, mercury, iron and carbon, each in its own colour', () => {
-    expect(Object.keys(HEROES).toSorted()).toEqual(['Ag', 'Au', 'C', 'Cu', 'Fe', 'Hg']);
+  it('holds seven heroes, each in its own colour', () => {
+    expect(Object.keys(HEROES).toSorted()).toEqual(['Ag', 'Au', 'C', 'Cu', 'Fe', 'Hg', 'Ne']);
     expect(new Set(heroes.map((h) => h.wake)).size).toBe(heroes.length);
   });
 

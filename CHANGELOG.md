@@ -8,6 +8,7 @@
 - Mercury is the fourth: a darker steel tile whose bright sheen comes and goes like quicksilver, with heavy bright beads that hop and drop straight back.
 - Iron is the fifth, and it wakes as rust: a matte red-brown tile that sheds dark flakes.
 - Carbon is the sixth and the first that is not a metal. It shows both its famous forms: the tile wakes as dark graphite and gives off bright glints of diamond.
+- Neon is the seventh. The other noble gases glow violet; neon now lights up in the red-orange of a real neon sign.
 
 ## 0.7.0 — 2026-12-08
 

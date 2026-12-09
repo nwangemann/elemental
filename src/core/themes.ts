@@ -284,6 +284,20 @@ export const HEROES: Readonly<Partial<Record<string, Theme>>> = {
     // Graphite is too dark for text on the panel: the accent is the diamond's.
     '#d9f3ff',
   ),
+  Ne: family(
+    'noble-gas',
+    'A neon sign, in the red-orange neon really glows.',
+    {
+      roughness: 0.2,
+      metalness: 0,
+      glow: 1.2,
+      glowColor: '#ff3a1c',
+      pulse: 0.08,
+    },
+    // Glowing motes held over the tile, like its family's, in neon's own light.
+    [10, 3, 0.15, 0.8, 0.05, 2.4, 0.045, '#ffe3d6'],
+    '#ff5e3a',
+  ),
 };
 
 /** An element's theme: its hero override if it has one, else its family's. */
