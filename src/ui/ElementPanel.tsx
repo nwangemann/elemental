@@ -189,7 +189,7 @@ export function ElementPanel() {
           </button>
         </p>
         <Tabs element={element} open={open} />
-        <p className="panel-source">Data: PubChem (NIH) and Wikidata.</p>
+        <p className="panel-source">Data: PubChem (NIH), Wikidata and the IAEA.</p>
       </div>
     </aside>
   );

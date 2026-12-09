@@ -126,9 +126,36 @@ export function overviewFacts(e: Element): Fact[] {
   return facts;
 }
 
-/** Physical and chemical properties, each with its unit. */
+const YEAR = 31556926;
+const HALF_LIFE_UNITS: readonly (readonly [seconds: number, unit: string])[] = [
+  [1e9 * YEAR, 'billion years'],
+  [1e6 * YEAR, 'million years'],
+  [2 * YEAR, 'years'],
+  [172800, 'days'],
+  [7200, 'hours'],
+  [120, 'minutes'],
+  [1, 'seconds'],
+  [0, 'milliseconds'],
+];
+const HALF_LIFE_SIZES = [1e9 * YEAR, 1e6 * YEAR, YEAR, 86400, 3600, 60, 1, 0.001];
+
+/**
+ * A half-life in the unit a person would say it in, to three figures: "0.58 milliseconds",
+ * "28 hours", "32,600 years", "4.47 billion years", and powers of ten past a trillion years.
+ */
+export function formatHalfLife(seconds: number): string {
+  if (seconds >= 1e12 * YEAR) return `${formatNumber(seconds / YEAR, 3)} years`;
+  const i = HALF_LIFE_UNITS.findIndex(([from]) => seconds >= from);
+  const amount = Number((seconds / HALF_LIFE_SIZES[i]!).toPrecision(3));
+  return `${amount.toLocaleString('en-US')} ${HALF_LIFE_UNITS[i]![1]}`;
+}
+
+/**
+ * Physical and chemical properties, each with its unit. An element with no stable isotope ends
+ * with the half-life of its longest-lived one, named: "4.47 billion years (uranium-238)".
+ */
 export function propertyFacts(e: Element): Fact[] {
-  return [
+  const facts = [
     { label: 'Melting point', value: formatTemperature(e.meltingPoint) },
     { label: 'Boiling point', value: formatTemperature(e.boilingPoint) },
     { label: 'Density', value: formatDensity(e.density, e.standardState) },
@@ -138,11 +165,18 @@ export function propertyFacts(e: Element): Fact[] {
     { label: 'Electron affinity', value: measured(e.electronAffinity, 'eV') },
     { label: 'Oxidation states', value: formatOxidationStates(e.oxidationStates) },
   ];
+  if (e.halfLife !== null)
+    facts.push({
+      label: 'Half-life',
+      value: `${formatHalfLife(e.halfLife)} (${e.name.toLowerCase()}-${String(e.halfLifeIsotope)})`,
+    });
+  return facts;
 }
 
 /**
  * Why the properties read "Unknown": a sentence for an element with none of the measured ones
- * (today rutherfordium to oganesson), null for the rest. A rule on the data, not a list.
+ * (today rutherfordium to oganesson), with how briefly it lasts; null for the rest. A rule on
+ * the data, not a list.
  */
 export function unmeasuredNote(e: Element): string | null {
   const known =
@@ -153,9 +187,12 @@ export function unmeasuredNote(e: Element): string | null {
     e.atomicRadius ??
     e.ionizationEnergy ??
     e.electronAffinity;
-  return known === null
-    ? `${e.name} is made a few atoms at a time and none of them lasts, so these have never been measured.`
-    : null;
+  if (known !== null) return null;
+  const lasts =
+    e.halfLife === null
+      ? ''
+      : `, and even its longest-lived isotope is half gone in ${formatHalfLife(e.halfLife)}`;
+  return `${e.name} is made a few atoms at a time${lasts}, so these have never been measured.`;
 }
 
 function capitalize(text: string): string {

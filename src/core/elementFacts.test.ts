@@ -6,6 +6,7 @@ import {
   UNKNOWN,
   formatConfiguration,
   formatDensity,
+  formatHalfLife,
   formatNumber,
   formatOxidationStates,
   formatTemperature,
@@ -58,6 +59,8 @@ describe('unit formatting', () => {
   });
 });
 
+const half = (n: number) => formatHalfLife(byNumber(n).halfLife!);
+
 describe('panel facts', () => {
   it('labels every family', () => {
     expect(Object.keys(CATEGORY_LABELS).toSorted()).toEqual(CATEGORIES.toSorted());
@@ -83,9 +86,42 @@ describe('panel facts', () => {
     const noted = ELEMENTS.filter((e) => unmeasuredNote(e) !== null).map((e) => e.number);
     expect(noted).toEqual(Array.from({ length: 15 }, (_, i) => 104 + i));
     expect(unmeasuredNote(byNumber(118))).toBe(
-      'Oganesson is made a few atoms at a time and none of them lasts, so these have never been measured.',
+      'Oganesson is made a few atoms at a time, and even its longest-lived isotope is half gone in 0.58 milliseconds, so these have never been measured.',
+    );
+    expect(unmeasuredNote(byNumber(105))).toContain('half gone in 28 hours');
+    expect(unmeasuredNote({ ...byNumber(118), halfLife: null })).toBe(
+      'Oganesson is made a few atoms at a time, so these have never been measured.',
     );
     expect(unmeasuredNote(byNumber(103))).toBeNull();
+  });
+
+  it('writes a half-life in the unit a person would use', () => {
+    expect(half(118)).toBe('0.58 milliseconds');
+    expect(half(116)).toBe('95 milliseconds');
+    expect(half(114)).toBe('2.4 seconds');
+    expect(half(111)).toBe('100 seconds');
+    expect(half(106)).toBe('2.17 minutes');
+    expect(half(104)).toBe('78 minutes');
+    expect(half(85)).toBe('8.1 hours');
+    expect(half(105)).toBe('28 hours');
+    expect(half(86)).toBe('3.82 days');
+    expect(half(99)).toBe('472 days');
+    expect(half(61)).toBe('17.7 years');
+    expect(half(88)).toBe('1,600 years');
+    expect(half(91)).toBe('32,600 years');
+    expect(half(43)).toBe('4.21 million years');
+    expect(half(92)).toBe('4.47 billion years');
+    expect(half(90)).toBe('14 billion years');
+    expect(half(83)).toBe('2.01 × 10¹⁹ years');
+  });
+
+  it('names the longest-lived isotope of an element with no stable one', () => {
+    expect(propertyFacts(byNumber(92)).at(-1)).toEqual({
+      label: 'Half-life',
+      value: '4.47 billion years (uranium-238)',
+    });
+    expect(propertyFacts(byNumber(26)).map((f) => f.label)).not.toContain('Half-life');
+    expect(ELEMENTS.filter((e) => propertyFacts(e).length === 9)).toHaveLength(38);
   });
 
   it('has a value for every fact of every element', () => {
