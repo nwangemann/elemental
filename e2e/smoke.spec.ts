@@ -56,56 +56,26 @@ test('the explorer finds an element and flies there', async ({ page }) => {
   await expect(page).toHaveURL(/#\/Ne$/);
 });
 
+// Three of the heroes stand for all of them here (gold, carbon with its separate accent, and a
+// non-metal family's uranium); the unit tests check every entry.
 test('a hero element turns the panel its own colour, its neighbour keeps the family accent', async ({
   page,
 }) => {
-  await page.goto('/#/Au');
-  const gold = page.getByRole('complementary', { name: 'Gold' });
-  await expect(gold).toBeVisible({ timeout: slow(15_000) });
-  await expect(gold).toHaveAttribute('style', /--accent: ?#ffc530/);
-  await page.goto('/#/Cu');
-  const copper = page.getByRole('complementary', { name: 'Copper' });
-  await expect(copper).toBeVisible({ timeout: slow(15_000) });
-  await expect(copper).toHaveAttribute('style', /--accent: ?#e8834a/);
-  await page.goto('/#/Ag');
-  const silver = page.getByRole('complementary', { name: 'Silver' });
-  await expect(silver).toBeVisible({ timeout: slow(15_000) });
-  await expect(silver).toHaveAttribute('style', /--accent: ?#eef2f6/);
-  await page.goto('/#/Hg');
-  const mercury = page.getByRole('complementary', { name: 'Mercury' });
-  await expect(mercury).toBeVisible({ timeout: slow(15_000) });
-  await expect(mercury).toHaveAttribute('style', /--accent: ?#8a949f/);
-  await page.goto('/#/Fe');
-  const iron = page.getByRole('complementary', { name: 'Iron' });
-  await expect(iron).toBeVisible({ timeout: slow(15_000) });
-  await expect(iron).toHaveAttribute('style', /--accent: ?#c96a41/);
-  await page.goto('/#/C');
-  const carbon = page.getByRole('complementary', { name: 'Carbon' });
-  await expect(carbon).toBeVisible({ timeout: slow(15_000) });
-  await expect(carbon).toHaveAttribute('style', /--accent: ?#d9f3ff/);
-  await page.goto('/#/Ne');
-  const neon = page.getByRole('complementary', { name: 'Neon' });
-  await expect(neon).toBeVisible({ timeout: slow(15_000) });
-  await expect(neon).toHaveAttribute('style', /--accent: ?#ff5e3a/);
-  await page.goto('/#/Na');
-  const sodium = page.getByRole('complementary', { name: 'Sodium' });
-  await expect(sodium).toBeVisible({ timeout: slow(15_000) });
-  await expect(sodium).toHaveAttribute('style', /--accent: ?#ffe04a/);
-  await page.goto('/#/U');
-  const uranium = page.getByRole('complementary', { name: 'Uranium' });
-  await expect(uranium).toBeVisible({ timeout: slow(15_000) });
-  await expect(uranium).toHaveAttribute('style', /--accent: ?#c6f53a/);
-  await page.goto('/#/Pt');
-  const platinum = page.getByRole('complementary', { name: 'Platinum' });
-  await expect(platinum).toBeVisible({ timeout: slow(15_000) });
-  await expect(platinum).toHaveAttribute('style', /--accent: ?#e6dfd2/);
+  const heroes = [
+    ['Au', 'Gold', '#ffc530'],
+    ['C', 'Carbon', '#d9f3ff'],
+    ['U', 'Uranium', '#c6f53a'],
+  ] as const;
+  for (const [symbol, name, accent] of heroes) {
+    await page.goto(`/#/${symbol}`);
+    const panel = page.getByRole('complementary', { name });
+    await expect(panel).toBeVisible({ timeout: slow(15_000) });
+    await expect(panel).toHaveAttribute('style', new RegExp(`--accent: ?${accent}`));
+  }
   await page.goto('/#/Pd');
   const palladium = page.getByRole('complementary', { name: 'Palladium' });
   await expect(palladium).toBeVisible({ timeout: slow(15_000) });
-  await expect(palladium).not.toHaveAttribute(
-    'style',
-    /#(ffc530|e8834a|eef2f6|8a949f|c96a41|d9f3ff|ff5e3a|ffe04a|c6f53a|e6dfd2)/,
-  );
+  await expect(palladium).toHaveAttribute('style', /--accent: ?#a5b8cc/);
 });
 
 test('the keyboard alone tours tiles and reads a panel', async ({ page }) => {
