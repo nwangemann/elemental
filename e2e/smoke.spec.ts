@@ -56,8 +56,8 @@ test('the explorer finds an element and flies there', async ({ page }) => {
   await expect(page).toHaveURL(/#\/Ne$/);
 });
 
-// Three of the heroes stand for all of them here (gold, carbon with its separate accent, and a
-// non-metal family's uranium); the unit tests check every entry.
+// Three of the heroes stand for all of them here (gold, carbon with its separate accent, and
+// uranium from a third family); the unit tests check every entry.
 test('a hero element turns the panel its own colour, its neighbour keeps the family accent', async ({
   page,
 }) => {

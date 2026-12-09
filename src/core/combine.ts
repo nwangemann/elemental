@@ -65,17 +65,6 @@ export function exactMatches(carried: Carried, compounds: readonly Compound[]): 
   return compounds.filter((c) => matches(carried, c)).toSorted((a, b) => a.rank - b.rank);
 }
 
-/** The atoms carried beyond one unit of `compound`, which stay carried after it forms. */
-export function leftover(carried: Carried, compound: Compound): Map<string, number> {
-  const counts = countsOf(compound);
-  const out = new Map<string, number>();
-  for (const [symbol, n] of carried) {
-    const used = counts.has(symbol) ? (counts.get(symbol) ?? n) : 0;
-    if (n > used) out.set(symbol, n - used);
-  }
-  return out;
-}
-
 /** How far the carried atoms are from `compound`: atoms to add and atoms to drop. */
 export function distance(carried: Carried, compound: Compound): NearMiss {
   const counts = countsOf(compound);

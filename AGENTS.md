@@ -2,7 +2,7 @@ elemental is a walkable 3D periodic table for the browser: a small figure walks 
 
 ## Library APIs
 
-three.js, React Three Fiber and drei change quickly. Do not code from memory: read the installed package's types in `node_modules` first, then the docs for the installed version.
+three.js and React Three Fiber change quickly. Do not code from memory: read the installed package's types in `node_modules` first, then the docs for the installed version.
 
 ## Rules
 

@@ -6,7 +6,6 @@ import {
   countsOf,
   exactMatches,
   fitsCarry,
-  leftover,
   nearest,
   nothingForms,
   suggestionDim,
@@ -71,18 +70,6 @@ describe('exactMatches', () => {
       const counts = carry(Object.fromEntries(c.elements.map((e) => [e.symbol, e.count!])));
       expect(ids(exactMatches(counts, COMPOUNDS)), c.id).toContain(c.id);
     }
-  });
-});
-
-describe('leftover', () => {
-  it('keeps atoms beyond one unit carried', () => {
-    const water = COMPOUNDS.find((c) => c.id === 'water')!;
-    expect([...leftover(carry({ H: 3, O: 1, N: 1 }), water)]).toEqual([
-      ['H', 1],
-      ['N', 1],
-    ]);
-    const steel = COMPOUNDS.find((c) => c.id === 'steel')!;
-    expect(leftover(carry({ Fe: 5, C: 1 }), steel).size).toBe(0);
   });
 });
 
