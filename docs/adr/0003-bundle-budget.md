@@ -3,6 +3,19 @@
 - Status: accepted
 - Date: 2026-11-26
 
+## Where it stands
+
+This section is the current state; the decision and its amendments below are the history, oldest first.
+
+| Gzipped JavaScript                             | Budget | Ceiling in `size:check` | Measured (2026-12-08, 0.8.0) |
+| ---------------------------------------------- | ------ | ----------------------- | ---------------------------- |
+| Shell (the entry chunk and its static imports) | 100 KB | 76 KB                   | 73 KB                        |
+| All chunks together                            | 450 KB | 332 KB                  | 331.6 KB                     |
+
+- The budgets are the limits that matter to a visitor and have not changed since the decision. The ceilings sit just above the measured sizes, so growth is noticed, and are raised only on purpose, with an amendment here.
+- `size:check` rounds to a whole kilobyte, so the total fails from 332.5 KB: under 1 KB is left.
+- The next feature starts with a trim or with an amendment that raises the total ceiling.
+
 ## Context
 
 The standards set "initial JavaScript under 350 KB gzipped, including three". After the follow camera the app was one 360 KB chunk: three 154 KB, react-dom 62 KB, React Three Fiber 51 KB, the troika text family 53 KB, the rest about 10 KB. Runtime zod was already removed. Nothing large is left to cut: three, React Three Fiber and troika are the renderer (ADR 0002), and the plan still adds postprocessing (bloom), a store and the panel and explorer UI.
