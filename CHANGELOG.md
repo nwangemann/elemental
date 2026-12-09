@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- On a phone the element sheet slides when it folds and opens, instead of snapping (a single jump with reduced motion).
+
 ## 0.12.0 — 2026-12-09
 
 More to hear, a volume control, and a sheet that remembers.

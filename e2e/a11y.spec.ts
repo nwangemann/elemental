@@ -156,6 +156,9 @@ test('the element list reads the table as text and walks to a choice', async ({ 
   await expect(page.getByRole('complementary', { name: 'Gold' })).toBeVisible();
 });
 
+/** No CSS transition is running (the phone sheet's slide has ended). A string: e2e has no DOM types. */
+const SETTLED = `document.getAnimations().every((a) => a.constructor.name !== 'CSSTransition')`;
+
 test('on a phone the sheet folds to its header and opens again, and there is no Keys button', async ({
   page,
 }) => {
@@ -175,6 +178,9 @@ test('on a phone the sheet folds to its header and opens again, and there is no 
   await page.mouse.move(x, y + 60);
   await page.mouse.up();
   await expect(handle).toHaveAttribute('aria-expanded', 'false');
+  // The sheet slides down as it folds; measure the grip once it has settled.
+  await page.waitForFunction(SETTLED);
+  await expect(page.locator('#panel-details')).toHaveCSS('grid-template-rows', '0px');
   const folded = (await handle.boundingBox())!;
   await page.mouse.move(x, folded.y + 10);
   await page.mouse.down();

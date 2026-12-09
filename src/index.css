@@ -171,10 +171,18 @@ body {
   display: none;
 }
 
+/* A one-row grid, so the phone sheet can slide the row from 1fr to 0fr when it folds. */
 .panel-details {
+  display: grid;
+  grid-template-rows: 1fr;
+  min-height: 0;
+}
+
+.panel-details-inner {
   display: flex;
   flex-direction: column;
   min-height: 0;
+  overflow: hidden;
 }
 
 .panel[data-open='false'] {
@@ -420,9 +428,54 @@ body {
     rotate: -135deg;
   }
 
+  /*
+   * Folding slides: the details' row and the meta line shrink to nothing, the symbol to a smaller
+   * square. Hidden content turns invisible only once the slide ends, and visible at once on opening,
+   * so a folded sheet has nothing to tab to.
+   */
+  .panel-details,
+  .panel-meta {
+    transition:
+      grid-template-rows 250ms ease-out,
+      max-height 250ms ease-out,
+      opacity 250ms ease-out,
+      visibility 0s;
+  }
+
+  .panel-meta {
+    max-height: 3rem;
+    overflow: hidden;
+  }
+
+  /*
+   * The details no taller than the sheet leaves them (its 45dvh less a header of 6 to 7rem), so the
+   * slide moves the sheet from its first frame instead of first shrinking overflow out of sight.
+   */
+  .panel-details-inner {
+    max-height: calc(45dvh - 6rem);
+  }
+
+  .panel-symbol {
+    transition:
+      background-color 250ms linear,
+      width 250ms ease-out,
+      height 250ms ease-out,
+      font-size 250ms ease-out;
+  }
+
   .panel[data-folded='true'] .panel-details,
   .panel[data-folded='true'] .panel-meta {
-    display: none;
+    visibility: hidden;
+    transition-delay: 0s, 0s, 0s, 250ms;
+  }
+
+  .panel[data-folded='true'] .panel-details {
+    grid-template-rows: 0fr;
+  }
+
+  .panel[data-folded='true'] .panel-meta {
+    max-height: 0;
+    opacity: 0;
   }
 
   .panel[data-folded='true'] .panel-symbol {
@@ -442,6 +495,14 @@ body {
   .panel[data-open='false'] {
     transform: none;
     transition: opacity 150ms linear;
+  }
+
+  /* The phone sheet folds and opens at once. */
+  .panel-details,
+  .panel-meta,
+  .panel-symbol,
+  .lens-control {
+    transition: none !important;
   }
 }
 
@@ -880,6 +941,8 @@ kbd {
     bottom: 4.5rem;
     left: 0.5rem;
     flex-flow: row wrap;
+    /* Follows the sheet as it slides open or folded. */
+    transition: bottom 250ms ease-out;
     gap: 0.3rem 0.75rem;
     width: auto;
     font-size: 0.8rem;

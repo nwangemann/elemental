@@ -198,19 +198,21 @@ export function ElementPanel() {
         </header>
       </div>
       <div id="panel-details" className="panel-details">
-        <Highlights element={element} previous={previous} />
-        <p className="panel-actions">
-          <button
-            type="button"
-            className="panel-add"
-            onClick={() => useAppStore.getState().pickUpAtom(element.symbol)}
-            aria-keyshortcuts="C"
-          >
-            Add to Combine <kbd>C</kbd>
-          </button>
-        </p>
-        <Tabs element={element} open={open} />
-        <p className="panel-source">Data: PubChem (NIH), Wikidata and the IAEA.</p>
+        <div className="panel-details-inner">
+          <Highlights element={element} previous={previous} />
+          <p className="panel-actions">
+            <button
+              type="button"
+              className="panel-add"
+              onClick={() => useAppStore.getState().pickUpAtom(element.symbol)}
+              aria-keyshortcuts="C"
+            >
+              Add to Combine <kbd>C</kbd>
+            </button>
+          </p>
+          <Tabs element={element} open={open} />
+          <p className="panel-source">Data: PubChem (NIH), Wikidata and the IAEA.</p>
+        </div>
       </div>
     </aside>
   );
