@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { CONFIG_DEFAULTS } from './config.ts';
 import {
+  ACT_LOOK,
+  ACT_NONE,
+  ACT_STRETCH,
+  ACT_TAP,
+  ACT_WAVE,
+  actAt,
   createFooting,
   createGait,
   createPose,
@@ -9,9 +15,12 @@ import {
   GESTURE_REACH,
   GESTURE_TOSS,
   footingMoves,
+  idleActing,
   poseOf,
   startGesture,
   stepArms,
+  rouse,
+  seatedAt,
   stepGait,
   type GaitParams,
 } from './gait.ts';
@@ -32,7 +41,7 @@ describe('gait', () => {
     const pose = poseOf(g, P, createPose());
     expect(pose.bob).toBe(0);
     expect(pose.leftFootLift).toBe(0);
-    expect(pose.leftArm).toBe(-0);
+    expect(pose.leftArm).toBeCloseTo(0, 10);
     expect(Math.abs(pose.scaleY - 1)).toBeLessThanOrEqual(P.breathAmount);
   });
 
@@ -250,6 +259,118 @@ describe('gait', () => {
     h.still = 5;
     startGesture(h, GESTURE_REACH);
     expect(h.still).toBe(0);
+  });
+});
+
+/** The pose after `still` seconds of standing. */
+function poseAfter(still: number) {
+  const g = createGait();
+  g.still = still;
+  return poseOf(g, P, createPose());
+}
+
+/** Half way through an act of `length` s in the `n`th idle period. */
+function mid(n: number, length: number) {
+  return n * P.idlePeriod + length / 2;
+}
+
+describe('boredom', () => {
+  const at = poseAfter;
+  it('grows from looks and waves to stretches and taps, then only looks once seated', () => {
+    const kinds = [];
+    for (let n = 0; n < 10; n++) {
+      kinds.push(actAt(n * P.idlePeriod + 0.1, P));
+    }
+    expect(kinds.slice(0, 7)).toEqual([
+      ACT_NONE,
+      ACT_LOOK,
+      ACT_WAVE,
+      ACT_STRETCH,
+      ACT_LOOK,
+      ACT_TAP,
+      ACT_NONE,
+    ]);
+    // Seated (the sixth period starts after `sitAfter`), only odd periods look.
+    expect(kinds.slice(7)).toEqual([ACT_LOOK, ACT_NONE, ACT_LOOK]);
+    // Each act ends after its own length.
+    expect(actAt(3 * P.idlePeriod + P.stretchLength + 0.01, P)).toBe(ACT_NONE);
+    expect(actAt(5 * P.idlePeriod + P.tapLength - 0.01, P)).toBe(ACT_TAP);
+  });
+
+  it('stretches with both arms up and the body drawn tall', () => {
+    const rest = at(3 * P.idlePeriod - 0.5);
+    const s = at(mid(3, P.stretchLength));
+    expect(s.leftArm).toBeCloseTo(-P.stretchRaise, 5);
+    expect(s.rightArm).toBeCloseTo(-P.stretchRaise, 5);
+    expect(s.scaleY).toBeGreaterThan(rest.scaleY + P.stretchAmount * 0.9);
+    expect(s.shoulderLift).toBeGreaterThan(0);
+    expect(s.leftFootLift).toBe(0);
+  });
+
+  it('taps the right foot with hands on hips', () => {
+    const lifts = [];
+    for (let i = 1; i < 40; i++) lifts.push(at(5 * P.idlePeriod + (P.tapLength * i) / 40));
+    const peak = Math.max(...lifts.map((q) => q.rightFootLift));
+    expect(peak).toBeGreaterThan(P.tapLift * 0.8);
+    expect(peak).toBeLessThanOrEqual(P.tapLift + 1e-9);
+    // It comes back down between taps, and the left foot stays put.
+    expect(lifts.filter((q) => q.rightFootLift < P.tapLift * 0.2).length).toBeGreaterThan(3);
+    expect(lifts.every((q) => q.leftFootLift === 0)).toBe(true);
+    const middle = at(mid(5, P.tapLength));
+    expect(middle.leftArmOut).toBeGreaterThan(0.4);
+    expect(middle.leftArm).toBeLessThan(0);
+  });
+
+  it('sits down from sitAfter and stays seated', () => {
+    expect(seatedAt(P.sitAfter - 1, P)).toBe(0);
+    expect(seatedAt(P.sitAfter + P.sitTime / 2, P)).toBeCloseTo(0.5, 5);
+    const seated = at(P.sitAfter + 30 * P.idlePeriod + 0.5 * P.idlePeriod);
+    expect(seated.bob).toBeCloseTo(-P.sitDrop, 5);
+    expect(seated.leftFootForward).toBeCloseTo(P.sitFeet, 5);
+    expect(seated.rightFootForward).toBeCloseTo(P.sitFeet, 5);
+  });
+
+  it('fades an act out quickly when moved, instead of snapping', () => {
+    const g = createGait();
+    g.still = P.sitAfter + P.idlePeriod * 2 + 1;
+    expect(poseOf(g, P, createPose()).bob).toBeCloseTo(-P.sitDrop, 5);
+    stepGait(g, 1, 1 / 60, P);
+    expect(g.still).toBe(0);
+    const first = poseOf(g, P, createPose());
+    expect(first.bob).toBeLessThan(-P.sitDrop * 0.6);
+    expect(idleActing(g, P)).toBe(true);
+    for (let i = 0; i < 60; i++) stepGait(g, 1, 1 / 60, P);
+    const later = poseOf(g, P, createPose());
+    expect(Math.abs(later.leftFootForward - later.rightFootForward * -1)).toBeLessThan(0.01);
+    expect(g.rouse).toBe(0);
+    expect(idleActing(g, P)).toBe(false);
+    // `rouse` alone does the same, and does nothing to a figure already moving.
+    const h = createGait();
+    rouse(h);
+    expect(h.rouse).toBe(0);
+  });
+
+  it('keeps the frame rate up only for the tap, the sit easing in and a fade', () => {
+    const acting = (still: number) => {
+      const g = createGait();
+      g.still = still;
+      return idleActing(g, P);
+    };
+    expect(acting(mid(1, P.idleLength))).toBe(false);
+    expect(acting(mid(2, P.idleLength))).toBe(false);
+    expect(acting(mid(3, P.stretchLength))).toBe(false);
+    expect(acting(mid(5, P.tapLength))).toBe(true);
+    expect(acting(P.sitAfter + P.sitTime / 2)).toBe(true);
+    expect(acting(P.sitAfter + P.sitTime + 1)).toBe(false);
+  });
+
+  it('plays none of it with reduced motion', () => {
+    const g = createGait();
+    for (let i = 0; i < (P.sitAfter + 5) * 20; i++) stepGait(g, 0, 1 / 20, P, false);
+    const pose = poseOf(g, P, createPose());
+    expect(pose.bob).toBe(0);
+    expect(pose.turn).toBe(0);
+    expect(idleActing(g, P)).toBe(false);
   });
 });
 

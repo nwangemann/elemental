@@ -111,6 +111,22 @@ export const CONFIG_DEFAULTS = {
     idleLength: 1.8,
     idleTurn: 0.6,
     idleWave: 2.3,
+    /**
+     * Boredom (see `core/gait.ts`): bigger acts from `boredAfter` s of standing, a sit from
+     * `sitAfter` s (eased in over `sitTime` s). Stretch: s, radians, fraction taller. Tap: s,
+     * foot lift in units. Sit: body drop and feet forward, units. Fading out on a move, 1/s.
+     */
+    boredAfter: 24,
+    sitAfter: 45,
+    sitTime: 0.9,
+    stretchLength: 2.6,
+    stretchRaise: 2.9,
+    stretchAmount: 0.08,
+    tapLength: 2.2,
+    tapLift: 0.035,
+    sitDrop: 0.07,
+    sitFeet: 0.16,
+    rouseRate: 12,
     /** Balancing: a tile moving faster than this under the feet, units/s, brings the arms out. */
     balanceSpeed: 0.15,
     /**
@@ -397,6 +413,17 @@ export const CONFIG_RANGES: { [G in ConfigGroup]: { [K in keyof Config[G]]: Rang
     idleLength: { min: 0.5, max: 4, step: 0.1 },
     idleTurn: { min: 0, max: 1.5, step: 0.05 },
     idleWave: { min: 0, max: 3.14, step: 0.05 },
+    boredAfter: { min: 8, max: 120, step: 1 },
+    sitAfter: { min: 8, max: 300, step: 1 },
+    sitTime: { min: 0.2, max: 3, step: 0.1 },
+    stretchLength: { min: 0.5, max: 6, step: 0.1 },
+    stretchRaise: { min: 0, max: 3.14, step: 0.05 },
+    stretchAmount: { min: 0, max: 0.3, step: 0.01 },
+    tapLength: { min: 0.5, max: 6, step: 0.1 },
+    tapLift: { min: 0, max: 0.1, step: 0.005 },
+    sitDrop: { min: 0, max: 0.2, step: 0.005 },
+    sitFeet: { min: 0, max: 0.3, step: 0.01 },
+    rouseRate: { min: 1, max: 40, step: 1 },
     gestureDuration: { min: 0.1, max: 1.5, step: 0.02 },
     reachRaise: { min: 0, max: 3.14, step: 0.05 },
     reachDip: { min: 0, max: 0.3, step: 0.01 },

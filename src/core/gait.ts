@@ -8,7 +8,8 @@ import { damp } from './damp.ts';
  * for an atom being picked up, or a toss for one dropped (`startGesture`). A fourth blend,
  * `out`, holds the arms straight out to the sides: the end of a fly-to's leap, and balancing
  * while a lens moves the tile underfoot (`footingMoves`). Left standing, the figure now and then
- * looks around or waves (`still`). Pure and
+ * looks around or waves (`still`); left longer it stretches, taps a foot and at last sits down
+ * until it is moved (`actAt`, `rouse`). Pure and
  * allocation-free: `stepGait` and `stepArms` advance a state object and `poseOf` writes into a
  * pose the caller reuses every frame.
  */
@@ -56,6 +57,26 @@ export interface GaitParams {
   idleLength: number;
   idleTurn: number;
   idleWave: number;
+  /**
+   * Boredom: acts that start `boredAfter` s or more into standing still take turns as a
+   * stretch, a look, a foot tap and a wave; from `sitAfter` s the figure sits down over
+   * `sitTime` s and stays seated, only looking around now and then.
+   */
+  boredAfter: number;
+  sitAfter: number;
+  sitTime: number;
+  /** Stretch: length, s; arms raised this far, radians; the body drawn this much taller. */
+  stretchLength: number;
+  stretchRaise: number;
+  stretchAmount: number;
+  /** Foot tap: length, s, and how high the right foot lifts, units. */
+  tapLength: number;
+  tapLift: number;
+  /** Sitting: how far the body drops, and the feet come forward, units. */
+  sitDrop: number;
+  sitFeet: number;
+  /** How fast an act or the sit fades when the figure is moved, 1/s. */
+  rouseRate: number;
   /** A tile moving up or down faster than this under the feet, units/s, is balanced on. */
   balanceSpeed: number;
   /** Climbing: arms raised this far, each reaching this much further in turn, radians. */
@@ -70,6 +91,22 @@ export interface GaitParams {
   tossRaise: number;
 }
 
+export const ACT_NONE = 0;
+export const ACT_LOOK = 1;
+export const ACT_WAVE = 2;
+export const ACT_STRETCH = 3;
+export const ACT_TAP = 4;
+/** The acts' turns once bored, from the first period that starts at `boredAfter`. */
+const BORED = [ACT_STRETCH, ACT_LOOK, ACT_TAP, ACT_WAVE];
+/** Taps in one foot-tap act. */
+const TAPS = 5;
+/** Hands on hips for a tap: arms back and out, radians. */
+const HIPS_BACK = 0.35;
+const HIPS_OUT = 0.55;
+/** Seated: arms forward and out a little, radians, and the body squashes this much. */
+const SIT_ARMS = 0.35;
+const SIT_SQUASH = 0.06;
+
 export const GESTURE_NONE = 0;
 export const GESTURE_REACH = 1;
 export const GESTURE_TOSS = 2;
@@ -83,6 +120,9 @@ export interface GaitState {
   time: number;
   /** Seconds stood still, which times the idle acts; 0 while walking or when idling is off. */
   still: number;
+  /** An interrupted act or sit fading out (1 to 0), and the stillness it was evaluated at. */
+  rouse: number;
+  rouseFrom: number;
   /** Walk cycle position in [0, 1). */
   phase: number;
   /** 0 standing, 1 walking at full speed or faster. */
@@ -129,6 +169,8 @@ export function createGait(): GaitState {
   return {
     time: 0,
     still: 0,
+    rouse: 0,
+    rouseFrom: 0,
     phase: 0,
     blend: 0,
     hold: 0,
@@ -171,9 +213,123 @@ export function stepGait(
 ): void {
   const s = Math.max(0, speed);
   state.time += dt;
-  state.still = idle && s === 0 ? state.still + dt : 0;
+  if (idle && s === 0) state.still += dt;
+  else rouse(state);
+  state.rouse = state.rouse > 1e-3 ? damp(state.rouse, 0, p.rouseRate, dt) : 0;
   state.phase = (state.phase + (s * dt) / p.strideLength) % 1;
   state.blend = damp(state.blend, Math.min(1, s / p.walkSpeed), p.blendRate, dt);
+}
+
+/**
+ * Ends standing still: whatever act or sit was under way fades out over a fraction of a second
+ * instead of snapping back. Call it on anything that moves the figure.
+ */
+export function rouse(state: GaitState): void {
+  if (state.still > 0) {
+    state.rouseFrom = state.still;
+    state.rouse = 1;
+  }
+  state.still = 0;
+}
+
+function actLength(kind: number, p: GaitParams): number {
+  return kind === ACT_STRETCH ? p.stretchLength : kind === ACT_TAP ? p.tapLength : p.idleLength;
+}
+
+/** Start of the idle period `still` seconds fall in. */
+function periodStart(still: number, p: GaitParams): number {
+  return Math.floor(still / p.idlePeriod) * p.idlePeriod;
+}
+
+/**
+ * The act playing after `still` seconds of standing: none in the first period, then one at the
+ * start of each period: looks and waves by turns, the bored turns from `boredAfter`, and only
+ * looks once seated.
+ */
+export function actAt(still: number, p: GaitParams): number {
+  const n = Math.floor(still / p.idlePeriod);
+  if (n < 1) return ACT_NONE;
+  const start = n * p.idlePeriod;
+  const first = Math.ceil(p.boredAfter / p.idlePeriod);
+  const kind =
+    start >= p.sitAfter
+      ? n % 2
+        ? ACT_LOOK
+        : ACT_NONE
+      : n >= first
+        ? (BORED[(n - first) % BORED.length] ?? ACT_NONE)
+        : n % 2
+          ? ACT_LOOK
+          : ACT_WAVE;
+  return still - start < actLength(kind, p) ? kind : ACT_NONE;
+}
+
+/** How far into sitting down, 0–1, after `still` seconds, eased. */
+export function seatedAt(still: number, p: GaitParams): number {
+  return smooth((still - p.sitAfter) / p.sitTime);
+}
+
+/**
+ * True while an idle act too quick for the idle frame rate plays: a foot tap, the sit easing in,
+ * or anything fading out after the figure was moved. Looks, waves and stretches are slow enough
+ * to stay at the idle rate (ADR 16), and so is sitting once seated.
+ */
+export function idleActing(state: GaitState, p: GaitParams): boolean {
+  const t = state.still;
+  return (
+    state.rouse > 0 ||
+    (t > 0 && (actAt(t, p) === ACT_TAP || (t > p.sitAfter && t < p.sitAfter + p.sitTime)))
+  );
+}
+
+function smooth(x: number): number {
+  const c = Math.min(1, Math.max(0, x));
+  return c * c * (3 - 2 * c);
+}
+
+/** 0 at both ends of an act, easing to 1 over `edge` of its length and holding between. */
+function plateau(a: number, edge: number): number {
+  return smooth(a / edge) * smooth((1 - a) / edge);
+}
+
+/**
+ * Adds the idle act and the sit at `still` seconds of standing, at weight `k`, to a pose; `arms`
+ * is how much of the arms the other gestures leave free.
+ */
+function addAct(out: Pose, still: number, k: number, arms: number, p: GaitParams): void {
+  const sit = k * seatedAt(still, p);
+  out.bob -= p.sitDrop * sit;
+  out.scaleY *= 1 - SIT_SQUASH * sit;
+  out.leftFootForward += p.sitFeet * sit;
+  out.rightFootForward += p.sitFeet * sit;
+  out.leftArm += SIT_ARMS * sit * arms;
+  out.rightArm += SIT_ARMS * sit * arms;
+  out.leftArmOut += SIT_ARMS * sit * arms;
+  out.rightArmOut += SIT_ARMS * sit * arms;
+  const kind = actAt(still, p);
+  if (kind === ACT_NONE) return;
+  const a = (still - periodStart(still, p)) / actLength(kind, p);
+  const w = k * arms;
+  if (kind === ACT_LOOK) out.turn += w * p.idleTurn * Math.sin(TAU * a);
+  else if (kind === ACT_WAVE) {
+    out.rightArmOut += w * Math.sin(Math.PI * a) * (p.idleWave + 0.3 * Math.sin(4 * TAU * a));
+  } else if (kind === ACT_STRETCH) {
+    const e = w * plateau(a, 0.35);
+    out.leftArm -= p.stretchRaise * e;
+    out.rightArm -= p.stretchRaise * e;
+    out.leftArmOut += 0.3 * e;
+    out.rightArmOut += 0.3 * e;
+    out.scaleY *= 1 + p.stretchAmount * e;
+    out.shoulderLift += (p.armReach * p.stretchRaise * e) / Math.PI;
+  } else {
+    const e = w * plateau(a, 0.2);
+    out.leftArm -= HIPS_BACK * e;
+    out.rightArm -= HIPS_BACK * e;
+    out.leftArmOut += HIPS_OUT * e;
+    out.rightArmOut += HIPS_OUT * e;
+    out.rightFootForward += 0.03 * e;
+    out.rightFootLift += p.tapLift * e * Math.abs(Math.sin(TAPS * Math.PI * a));
+  }
 }
 
 /**
@@ -217,7 +373,7 @@ export function footingMoves(
 export function startGesture(state: GaitState, gesture: Gesture): void {
   state.gesture = gesture;
   state.gestureTime = 0;
-  state.still = 0;
+  rouse(state);
 }
 
 /**
@@ -301,19 +457,17 @@ export function poseOf(state: GaitState, p: GaitParams, out: Pose): Pose {
     p.tossRaise * toss
   );
   const spread = p.holdOut * hold + p.airOut * air + p.sideOut * side;
-  // Idle acts, from the second period of standing still: odd ones look left then right, even
-  // ones raise the right arm and wave it. They fade with whatever else has the arms.
-  const periods = state.still / p.idlePeriod;
-  const act = ((periods % 1) * p.idlePeriod) / p.idleLength;
-  const idle = periods >= 1 && act < 1 ? free - shot : 0;
-  const look = Math.floor(periods) % 2;
-  out.turn = idle * look * p.idleTurn * Math.sin(TAU * act);
-  const wave = idle * (1 - look) * Math.sin(Math.PI * act);
+  out.turn = 0;
   out.leftArm = raise - swing;
   out.rightArm = raise + swing;
   out.leftArmOut = spread;
-  out.rightArmOut = spread + wave * (p.idleWave + 0.3 * Math.sin(4 * TAU * act));
+  out.rightArmOut = spread;
   out.shoulderLift =
     p.armReach * (hold + (p.airRaise * air + p.climbRaise * climb + p.tossRaise * toss) / Math.PI);
+  // Idle acts and the sit (`actAt`), faded with whatever else has the arms; one cut short by
+  // moving fades out on top.
+  if (state.still > 0) addAct(out, state.still, 1, free - shot, p);
+  if (state.rouse > 0) addAct(out, state.rouseFrom, state.rouse, free - shot, p);
+  out.scaleXZ = 1 / Math.sqrt(out.scaleY);
   return out;
 }
