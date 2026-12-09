@@ -378,6 +378,20 @@ export const HEROES: Readonly<Partial<Record<string, Theme>>> = {
     [10, 3, 0.25, 0.5, 0.45, 2, 0.05, '#eaf7ff'],
     '#9ccfff',
   ),
+  H: family(
+    'nonmetal',
+    // A hydrogen discharge tube: the pink-magenta the gas glows when lit.
+    {
+      roughness: 0.25,
+      metalness: 0,
+      glow: 0.9,
+      glowColor: '#ff3fd0',
+      pulse: 0.15,
+    },
+    // The lightest thing there is: small pale wisps that shoot straight up and are gone.
+    [10, 4, 0.5, 0.3, 1.2, 1.2, 0.03, '#ffe6fb'],
+    '#f07ae8',
+  ),
 };
 
 /** An element's theme: its hero override if it has one, else its family's. */

@@ -15,6 +15,7 @@
 - Chlorine is the eleventh: the other halogens give off red vapour, chlorine turns the pale yellow-green of the gas itself, with thicker puffs.
 - Silicon is the twelfth: a polished slate-blue wafer that sends quick mint bits straight up, like signals leaving a chip.
 - Oxygen is the thirteenth: the pale blue of liquid oxygen, breathing slowly, with pale bubbles that rise and keep rising.
+- Hydrogen is the fourteenth: it glows the pink-magenta of a hydrogen discharge lamp, and small pale wisps shoot straight up from it, as the lightest element should.
 
 ## 0.7.0 — 2026-12-08
 
