@@ -64,6 +64,21 @@ test('the discovery lens row passes an accessibility audit', async ({ page }) =>
   await audit(page);
 });
 
+test('the volume slider passes an accessibility audit and follows Sound in tab order', async ({
+  page,
+}) => {
+  await ready(page);
+  await page.keyboard.press('m');
+  const volume = page.getByRole('slider', { name: 'Volume' });
+  await expect(volume).toBeVisible();
+  await audit(page);
+  await page.getByRole('button', { name: /^Sound/ }).focus();
+  await page.keyboard.press('Tab');
+  await expect(volume).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('button', { name: 'List' })).toBeFocused();
+});
+
 test('the explorer, key map and element list pass an accessibility audit', async ({ page }) => {
   await ready(page);
   await page.keyboard.press('/');

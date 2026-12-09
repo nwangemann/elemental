@@ -63,6 +63,20 @@ function storedSound(): boolean {
   }
 }
 
+/** Where the volume is kept between visits, as a whole percentage (ADR 22). */
+const VOLUME_KEY = 'elemental:volume';
+
+/** The stored volume, 0–1; full where nothing (or nothing sensible) is stored. */
+function storedVolume(): number {
+  try {
+    const stored = localStorage.getItem(VOLUME_KEY);
+    const percent = stored === null ? NaN : Number(stored);
+    return Number.isFinite(percent) ? Math.min(Math.max(percent, 0), 100) / 100 : 1;
+  } catch {
+    return 1;
+  }
+}
+
 export interface AppState {
   /** The tile under the character, or null between tiles and off the table. */
   activeTile: ActiveTile | null;
@@ -114,6 +128,9 @@ export interface AppState {
   /** Whether sound is on (ADR 22). Off until asked for; the choice is kept for the next visit. */
   sound: boolean;
   setSound: (sound: boolean) => void;
+  /** The player's volume, 0–1, on top of the master level; kept for the next visit. */
+  volume: number;
+  setVolume: (volume: number) => void;
   /** Combine mode. Opening it the first time loads its chunk; closing keeps what is carried. */
   combine: CombineState;
   setCombineOpen: (open: boolean) => void;
@@ -187,6 +204,16 @@ export const useAppStore = create<AppState>()((set) => ({
       // Private browsing can refuse storage; the choice then lasts for this visit only.
     }
     set({ sound });
+  },
+  volume: storedVolume(),
+  setVolume: (volume) => {
+    const level = Math.min(Math.max(volume, 0), 1);
+    try {
+      localStorage.setItem(VOLUME_KEY, String(Math.round(level * 100)));
+    } catch {
+      // As for the sound switch: without storage the level lasts for this visit only.
+    }
+    set({ volume: level });
   },
   combine: { open: false, carry: [], refused: null, pick: null, context: null },
   setCombineOpen: (open) =>

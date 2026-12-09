@@ -178,6 +178,53 @@ test('walking makes footsteps, and none once sound is off again', async ({ page 
   expect((await probe(page)).noises).toBe(after);
 });
 
+test('the volume slider beside Sound sets the level, and the level is kept', async ({ page }) => {
+  await ready(page);
+  const volume = page.getByRole('slider', { name: 'Volume' });
+  const walk = async () => {
+    await page.keyboard.down('ArrowDown');
+    await page.waitForTimeout(slow(700));
+    await page.keyboard.up('ArrowDown');
+  };
+  const quiet = async () => {
+    await page.waitForTimeout(300);
+    await page.evaluate('window.soundProbe.peak = 0');
+  };
+  // Shown only while sound is on.
+  await expect(volume).toHaveCount(0);
+  await page.keyboard.press('m');
+  await expect.poll(async () => (await probe(page)).state).toBe('running');
+  await expect(volume).toHaveValue('100');
+  await expect(volume).toHaveAttribute('aria-valuetext', '100%');
+
+  // At zero the footsteps reach nothing; back at full they are heard again.
+  await volume.fill('0');
+  await expect(volume).toHaveAttribute('aria-valuetext', '0%');
+  await quiet();
+  await volume.blur();
+  await walk();
+  expect((await probe(page)).noises).toBeGreaterThan(0);
+  expect((await probe(page)).peak).toBeLessThan(0.001);
+  await volume.fill('100');
+  await quiet();
+  await volume.blur();
+  await walk();
+  expect((await probe(page)).peak).toBeGreaterThan(0.01);
+
+  // The arrow keys move it, not the figure, and the level survives a reload.
+  await volume.focus();
+  const tile = await page.locator('[data-tile]').getAttribute('data-tile');
+  await page.keyboard.press('ArrowLeft');
+  await page.keyboard.press('ArrowLeft');
+  await expect(volume).toHaveValue('90');
+  await page.waitForTimeout(500);
+  await expect(page.locator('[data-tile]')).toHaveAttribute('data-tile', tile ?? '');
+  await page.reload();
+  await expect(volume).toHaveValue('90');
+  await page.getByRole('button', { name: /^Sound/ }).click();
+  await expect(volume).toHaveCount(0);
+});
+
 test('uranium thumps under the stomp and ticks a burst that ends; iron does neither', async ({
   page,
 }) => {

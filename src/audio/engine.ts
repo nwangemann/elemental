@@ -56,6 +56,11 @@ function create(): Engine {
   return { context, master, noise };
 }
 
+/** The master level: the configured level times the player's volume (the slider beside Sound). */
+function masterLevel(): number {
+  return CONFIG.sound.volume * useAppStore.getState().volume;
+}
+
 /** Browsers start a context suspended unless a gesture is in progress; the next press resumes it. */
 function resume(): void {
   if (enabled && engine && engine.context.state === 'suspended' && !document.hidden)
@@ -70,7 +75,7 @@ function strike(notes: readonly ChordNote[]): void {
   if (!enabled || !engine || engine.context.state !== 'running') return;
   const { context, master } = engine;
   const now = context.currentTime;
-  master.gain.value = CONFIG.sound.volume;
+  master.gain.value = masterLevel();
   if (ringing) {
     ringing.bus.gain.setTargetAtTime(0, now, DUCK);
     for (const source of ringing.sources) source.stop(now + DUCK_STOP);
@@ -104,7 +109,7 @@ function playStep(tile: number, strength: number): void {
   const spec = footstepOf(ELEMENTS[tile - 1]?.category ?? null);
   const now = context.currentTime;
   const peak = spec.gain * CONFIG.sound.stepGain * strength;
-  master.gain.value = CONFIG.sound.volume;
+  master.gain.value = masterLevel();
   const filter = context.createBiquadFilter();
   filter.type = 'bandpass';
   filter.frequency.value = spec.frequency;
@@ -136,7 +141,7 @@ function playBlip(blip: Blip): void {
   const { context, master } = engine;
   const now = context.currentTime;
   const end = now + blip.length;
-  master.gain.value = CONFIG.sound.volume;
+  master.gain.value = masterLevel();
   const tone = context.createOscillator();
   tone.frequency.setValueAtTime(blip.from, now);
   tone.frequency.exponentialRampToValueAtTime(blip.to, end);
@@ -165,7 +170,7 @@ function playLeap(seconds: number): void {
   const now = context.currentTime;
   const top = now + spec.length / 3;
   const end = now + spec.length;
-  master.gain.value = CONFIG.sound.volume;
+  master.gain.value = masterLevel();
   const filter = context.createBiquadFilter();
   filter.type = 'bandpass';
   filter.Q.value = spec.q;
@@ -246,6 +251,9 @@ export function setSoundEnabled(on: boolean): void {
     useAppStore.subscribe((s, before) => {
       if (s.activeTile?.number !== before.activeTile?.number) chimeTile(s.activeTile?.number);
       hearCombine(s, before);
+      // The slider takes effect at once, on whatever is still ringing, without a click.
+      if (engine && s.volume !== before.volume)
+        engine.master.gain.setTargetAtTime(masterLevel(), engine.context.currentTime, 0.02);
     });
     window.addEventListener('pointerdown', resume, true);
     window.addEventListener('keydown', resume, true);

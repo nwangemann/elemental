@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- A volume slider sits beside the Sound button while sound is on, and the level is remembered for the next visit.
+
 ## 0.11.0 — 2026-12-09
 
 Half-lives, a phone sheet that folds, and a figure that gets bored.

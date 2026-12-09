@@ -650,8 +650,31 @@ kbd {
   top: 9.25rem;
 }
 
-.sound-open {
+.sound-controls {
+  position: fixed;
+  top: 6.75rem;
   left: 6.6rem;
+  z-index: 1;
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+/* Placed by its row, so the slider can sit beside it. */
+.sound-open {
+  position: static;
+}
+
+.sound-volume {
+  width: 7rem;
+  margin: 0;
+  accent-color: #79c0ff;
+  cursor: pointer;
+}
+
+.sound-volume:focus-visible {
+  outline: 2px solid #79c0ff;
+  outline-offset: 4px;
 }
 
 .sound-open[aria-pressed='true'] {
@@ -669,7 +692,7 @@ kbd {
     top: 6.75rem;
   }
 
-  .sound-open {
+  .sound-controls {
     top: 9.25rem;
     left: 1.25rem;
   }

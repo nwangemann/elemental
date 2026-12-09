@@ -14,6 +14,9 @@ let loaded = false;
 export function SoundToggle() {
   const sound = useAppStore((s) => s.sound);
   const setSound = useAppStore((s) => s.setSound);
+  const volume = useAppStore((s) => s.volume);
+  const setVolume = useAppStore((s) => s.setVolume);
+  const percent = Math.round(volume * 100);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -52,7 +55,7 @@ export function SoundToggle() {
   }, [sound]);
 
   return (
-    <>
+    <section className="sound-controls" aria-label="Sound">
       <button
         type="button"
         className="sound-open"
@@ -62,9 +65,22 @@ export function SoundToggle() {
       >
         Sound <span aria-hidden="true">{sound ? 'on' : 'off'}</span> <kbd>M</kbd>
       </button>
+      {sound && (
+        <input
+          type="range"
+          className="sound-volume"
+          aria-label="Volume"
+          aria-valuetext={`${percent}%`}
+          min={0}
+          max={100}
+          step={5}
+          value={percent}
+          onChange={(e) => setVolume(e.currentTarget.valueAsNumber / 100)}
+        />
+      )}
       <p className="visually-hidden" role="status" data-sound={sound}>
         {sound ? 'Sound on' : 'Sound off'}
       </p>
-    </>
+    </section>
   );
 }
