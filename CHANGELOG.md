@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 0.8.0 — 2026-12-08
+
+Hero elements: fifteen that wake into a look of their own.
+
 - Gold is gold. At rest it sits among the transition metals in their colour; step onto it and the tile wakes polished and golden, throws up pale flecks that glitter down, and the panel turns gold with it. It is the first hero element, one that wakes into its own look instead of its family's.
 - Copper is the second: it wakes a warm red-orange, with fewer and slower flecks than gold.
 - Silver is the third, which completes the copper, silver and gold column: it wakes bright and nearly white, with quick cool sparkles.
