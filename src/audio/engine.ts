@@ -1,7 +1,22 @@
 import { CONFIG } from '../core/config.ts';
-import { ELEMENTS } from '../core/elements/index.ts';
-import { chimeOf, footstepOf, reactionSound, type Chime } from '../core/sound.ts';
-import { useAppStore } from '../state/store.ts';
+import { ELEMENTS, type Category } from '../core/elements/index.ts';
+import { carriedCounts, carryStep, type Carry } from '../core/carry.ts';
+import { exactMatches } from '../core/combine.ts';
+import { COMPOUNDS } from '../core/compounds/index.ts';
+import { pickFormed } from '../core/forming.ts';
+import {
+  chimeOf,
+  footstepOf,
+  formChord,
+  motionSound,
+  MOTION_PICK,
+  MOTION_TOSS,
+  reactionSound,
+  whooshOf,
+  type Blip,
+  type ChordNote,
+} from '../core/sound.ts';
+import { useAppStore, type AppState } from '../state/store.ts';
 import { SOUND_BUS } from './bus.ts';
 
 /**
@@ -47,7 +62,11 @@ function resume(): void {
     void engine.context.resume().catch(() => {});
 }
 
-function playChime(chime: Chime): void {
+/**
+ * Rings `notes` (one chime, or a forming chord's notes a few ms apart) on one bus. Whatever was
+ * still ringing fades out first; the notes of one chord do not cut each other.
+ */
+function strike(notes: readonly ChordNote[]): void {
   if (!enabled || !engine || engine.context.state !== 'running') return;
   const { context, master } = engine;
   const now = context.currentTime;
@@ -59,18 +78,21 @@ function playChime(chime: Chime): void {
   const bus = context.createGain();
   bus.connect(master);
   const sources: OscillatorNode[] = [];
-  for (const partial of chime.partials) {
-    const source = context.createOscillator();
-    source.frequency.value = partial.frequency;
-    const level = context.createGain();
-    level.gain.setValueAtTime(0, now);
-    level.gain.linearRampToValueAtTime(partial.gain, now + chime.attack);
-    // An exponential fall that is inaudible by the end of `decay`.
-    level.gain.setTargetAtTime(0, now + chime.attack, partial.decay / 5);
-    source.connect(level).connect(bus);
-    source.start(now);
-    source.stop(now + chime.attack + partial.decay);
-    sources.push(source);
+  for (const { delay, chime } of notes) {
+    const at = now + delay;
+    for (const partial of chime.partials) {
+      const source = context.createOscillator();
+      source.frequency.value = partial.frequency;
+      const level = context.createGain();
+      level.gain.setValueAtTime(0, at);
+      level.gain.linearRampToValueAtTime(partial.gain, at + chime.attack);
+      // An exponential fall that is inaudible by the end of `decay`.
+      level.gain.setTargetAtTime(0, at + chime.attack, partial.decay / 5);
+      source.connect(level).connect(bus);
+      source.start(at);
+      source.stop(at + chime.attack + partial.decay);
+      sources.push(source);
+    }
   }
   ringing = { bus, sources };
 }
@@ -108,11 +130,10 @@ function playStep(tile: number, strength: number): void {
   }
 }
 
-/** An element reaction (ADR 23): one gliding sine, soft for a float, low for a stomp, a click for a tick. */
-function playReaction(kind: number, strength: number): void {
+/** One sine gliding between two pitches: an element reaction (ADR 23) or a motion. */
+function playBlip(blip: Blip): void {
   if (!enabled || !engine || engine.context.state !== 'running') return;
   const { context, master } = engine;
-  const blip = reactionSound(kind, strength, CONFIG.sound);
   const now = context.currentTime;
   const end = now + blip.length;
   master.gain.value = CONFIG.sound.volume;
@@ -128,9 +149,72 @@ function playReaction(kind: number, strength: number): void {
   tone.stop(end);
 }
 
+function playReaction(kind: number, strength: number): void {
+  playBlip(reactionSound(kind, strength, CONFIG.sound));
+}
+
+function playMotion(kind: number, amount: number): void {
+  playBlip(motionSound(kind, amount, CONFIG.sound));
+}
+
+/** A leap's whoosh: looped noise through a band-pass swept up and back down, loudest at the top. */
+function playLeap(seconds: number): void {
+  if (!enabled || !engine || engine.context.state !== 'running') return;
+  const { context, master, noise } = engine;
+  const spec = whooshOf(seconds, CONFIG.sound);
+  const now = context.currentTime;
+  const top = now + spec.length / 3;
+  const end = now + spec.length;
+  master.gain.value = CONFIG.sound.volume;
+  const filter = context.createBiquadFilter();
+  filter.type = 'bandpass';
+  filter.Q.value = spec.q;
+  filter.frequency.setValueAtTime(spec.low, now);
+  filter.frequency.exponentialRampToValueAtTime(spec.high, top);
+  filter.frequency.exponentialRampToValueAtTime(spec.low, end);
+  const level = context.createGain();
+  level.gain.setValueAtTime(0.001, now);
+  level.gain.exponentialRampToValueAtTime(spec.gain, top);
+  level.gain.exponentialRampToValueAtTime(0.001, end);
+  const source = context.createBufferSource();
+  source.buffer = noise;
+  source.loop = true;
+  source.connect(filter).connect(level).connect(master);
+  source.start(now);
+  source.stop(end);
+}
+
+/** The compound the carry forms now, as the scene shows it (`useFormed`), or null. */
+function formedId(s: AppState): string | null {
+  const c = s.combine;
+  if (!c.open || c.carry.length === 0) return null;
+  return pickFormed(exactMatches(carriedCounts(c.carry), COMPOUNDS), c.pick)?.id ?? null;
+}
+
+/** The carried atoms' chimes, struck together as the compound forms. */
+function playForm(carry: Carry): void {
+  const atoms: [number, Category][] = [];
+  for (const symbol of carry) {
+    const element = ELEMENTS.find((e) => e.symbol === symbol);
+    if (element) atoms.push([element.number, element.category]);
+  }
+  strike(formChord(atoms, CONFIG.sound));
+}
+
+/** Combine heard from the store: a pop for an atom picked up, a fall for one tossed, a chord as a compound forms. */
+function hearCombine(s: AppState, before: AppState): void {
+  if (s.combine.carry !== before.combine.carry) {
+    const step = carryStep(before.combine.carry, s.combine.carry);
+    if (step) playMotion(step.by === 1 ? MOTION_PICK : MOTION_TOSS, 0);
+  }
+  const id = formedId(s);
+  if (id !== null && id !== formedId(before)) playForm(s.combine.carry);
+}
+
 function chimeTile(number: number | undefined): void {
   const element = number === undefined ? undefined : ELEMENTS[number - 1];
-  if (element) playChime(chimeOf(element.number, element.category, CONFIG.sound));
+  if (element)
+    strike([{ delay: 0, chime: chimeOf(element.number, element.category, CONFIG.sound) }]);
 }
 
 function chimeUnderfoot(): void {
@@ -140,8 +224,8 @@ function chimeUnderfoot(): void {
 /**
  * Switches sound on or off. On, it creates the audio context if there is none yet, plays the
  * chime of the tile underfoot, so the switch is heard to have worked, and from then on chimes
- * for every tile that wakes and plays the footsteps and element reactions the character reports
- * (`bus.ts`); off, it suspends the
+ * for every tile that wakes, plays the footsteps, reactions, climbs and leaps the character
+ * reports (`bus.ts`) and hears Combine's pick-ups, tosses and forming from the store; off, it suspends the
  * context, which silences anything still ringing.
  */
 export function setSoundEnabled(on: boolean): void {
@@ -156,9 +240,12 @@ export function setSoundEnabled(on: boolean): void {
     // the tab comes back. A hidden tab makes no sound.
     SOUND_BUS.step = playStep;
     SOUND_BUS.react = playReaction;
+    SOUND_BUS.motion = playMotion;
+    SOUND_BUS.leap = playLeap;
     // Every tile that wakes chimes: the store changes only when the tile underfoot does.
     useAppStore.subscribe((s, before) => {
       if (s.activeTile?.number !== before.activeTile?.number) chimeTile(s.activeTile?.number);
+      hearCombine(s, before);
     });
     window.addEventListener('pointerdown', resume, true);
     window.addEventListener('keydown', resume, true);

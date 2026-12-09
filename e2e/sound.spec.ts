@@ -6,10 +6,16 @@ const slow = (ms: number) => (process.env.CI ? ms * 4 : ms);
  * Counts what the page does with WebAudio, since a test cannot hear it: contexts made,
  * oscillators and noise sources created, and how long each oscillator was asked to play (ms, from
  * its start to its stop), which tells a tick (20) and a stomp's thump (200) from chimes and step
- * tones. A string, because this folder is checked without the DOM library.
+ * tones, and how many looped noise sources started (a leap's whoosh; a footstep plays a slice). A
+ * string, because this folder is checked without the DOM library.
  */
 const PROBE = `
-  window.soundProbe = { contexts: [], oscillators: 0, noises: 0, peak: 0, stops: [] };
+  window.soundProbe = { contexts: [], oscillators: 0, noises: 0, loops: 0, peak: 0, stops: [] };
+  const play = AudioBufferSourceNode.prototype.start;
+  AudioBufferSourceNode.prototype.start = function (...args) {
+    if (this.loop) window.soundProbe.loops++;
+    return play.apply(this, args);
+  };
   // Measured from the oscillator's own start time, not from the clock: under load the audio
   // clock moves on between the app reading it and this probe reading it, and 200 becomes 195.
   const start = OscillatorNode.prototype.start;
@@ -59,6 +65,7 @@ interface Probe {
   state: string | null;
   oscillators: number;
   noises: number;
+  loops: number;
   peak: number;
   stops: number[];
 }
@@ -69,6 +76,7 @@ const probe = (page: Page) =>
     state: window.soundProbe.contexts[0]?.state ?? null,
     oscillators: window.soundProbe.oscillators,
     noises: window.soundProbe.noises,
+    loops: window.soundProbe.loops,
     peak: window.soundProbe.peak,
     stops: window.soundProbe.stops,
   })`);
@@ -199,4 +207,74 @@ test('uranium thumps under the stomp and ticks a burst that ends; iron does neit
   await page.waitForTimeout(600);
   expect(await count(20)).toBe(7);
   expect(await count(200)).toBe(1);
+});
+
+test('picking up pops, tossing falls, and a compound forming strikes its chord', async ({
+  page,
+}) => {
+  await ready(page);
+  const count = async (ms: number) => (await probe(page)).stops.filter((s) => s === ms).length;
+  const oscillators = async () => (await probe(page)).oscillators;
+  await page.keyboard.press('m');
+  await expect.poll(async () => (await probe(page)).state).toBe('running');
+  await expect.poll(oscillators).toBeGreaterThan(0);
+  await page.waitForTimeout(300);
+
+  // One hydrogen: a 60 ms pop and nothing else.
+  let before = await oscillators();
+  await page.keyboard.press('c');
+  await expect.poll(() => count(60)).toBe(1);
+  expect(await oscillators()).toBe(before + 1);
+  // A second makes H₂: another pop, and the chord of its one element, hydrogen's two partials.
+  before = await oscillators();
+  await page.keyboard.press('c');
+  await expect.poll(oscillators).toBe(before + 3);
+  expect(await count(60)).toBe(2);
+  // Dropping one is a 150 ms fall, and no chord: nothing formed.
+  before = await oscillators();
+  await page.keyboard.press('Backspace');
+  await expect.poll(() => count(150)).toBe(1);
+  await page.waitForTimeout(300);
+  expect(await oscillators()).toBe(before + 1);
+
+  // Muted, the carry still changes but makes nothing.
+  await page.keyboard.press('m');
+  await expect.poll(async () => (await probe(page)).state).toBe('suspended');
+  before = await oscillators();
+  await page.keyboard.press('c');
+  await page.keyboard.press('Backspace');
+  await page.waitForTimeout(300);
+  expect(await oscillators()).toBe(before);
+});
+
+test('a fly-to leap whooshes once as it takes off, and not while muted', async ({ page }) => {
+  await ready(page);
+  const status = page.locator('[data-tile]');
+  const loops = async () => (await probe(page)).loops;
+  await page.keyboard.press('m');
+  await expect.poll(async () => (await probe(page)).state).toBe('running');
+  await page.evaluate("location.hash = '#/Fe'");
+  await expect(status).toHaveAttribute('data-tile', '26', { timeout: slow(10_000) });
+  expect(await loops()).toBe(1);
+
+  await page.keyboard.press('m');
+  await expect.poll(async () => (await probe(page)).state).toBe('suspended');
+  await page.evaluate("location.hash = '#/H'");
+  await expect(status).toHaveAttribute('data-tile', '1', { timeout: slow(10_000) });
+  expect(await loops()).toBe(1);
+});
+
+test('climbing a cliff ticks on the way up', async ({ page }) => {
+  // Krypton is a gas, bromine a far denser liquid: stepping left from krypton climbs a face.
+  await ready(page, '/#/Kr?lens=density', '36');
+  const ticks = async () => (await probe(page)).stops.filter((s) => s === 40).length;
+  await page.keyboard.press('m');
+  await expect.poll(async () => (await probe(page)).state).toBe('running');
+  await page.waitForTimeout(1_000);
+  expect(await ticks()).toBe(0);
+  await page.keyboard.press('j');
+  await expect(page.locator('[data-tile]')).toHaveAttribute('data-tile', '35', {
+    timeout: slow(10_000),
+  });
+  expect(await ticks()).toBeGreaterThan(0);
 });

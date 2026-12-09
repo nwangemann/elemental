@@ -49,6 +49,7 @@ import { createReact, REACT_FLOAT, REACT_STOMP, REACT_TICK, stepReact } from '..
 import { steer, type Stick, type WalkTarget } from '../core/steering.ts';
 import { CHARACTER_COLOR, EYE_COLOR } from '../core/palette.ts';
 import { SOUND_BUS } from '../audio/bus.ts';
+import { MOTION_CLIMB } from '../core/sound.ts';
 import { useAppStore } from '../state/store.ts';
 
 /** Longest frame step fed to the controller and gait, so a background tab does not jump. */
@@ -120,6 +121,9 @@ export function Character({
   const rightArm = useRef<Group>(null);
   const leftFoot = useRef<Mesh>(null);
   const rightFoot = useRef<Mesh>(null);
+  /** For sound: whether a leap was on last frame, and the height a climb started from (−1: none). */
+  const leaping = useRef(false);
+  const climbFrom = useRef(-1);
 
   const pose = useMemo(() => createPose(), []);
   const intent = useMemo(() => createIntent(), []);
@@ -242,12 +246,22 @@ export function Character({
     // underfoot (not with reduced motion, where a lens moves it in one frame).
     const on = standingOn(ledge);
     // Sound (ADR 22), when its engine has loaded: each foot that comes down, softer at a slow
-    // walk, and one heavier step for landing from a hop, a fall or a leap. A climb is silent.
+    // walk, and one heavier step for landing from a hop, a fall or a leap.
     if (SOUND_BUS.step && ledge.mode === LEDGE_STAND) {
       if (lift >= 0) SOUND_BUS.step(on, (1 + LANDING_WEIGHT * lift) * (react.weight || 1));
       else if (footfall(stride, gait.phase))
         SOUND_BUS.step(on, SOFT_STEP + (1 - SOFT_STEP) * gait.blend);
     }
+    // A climb ticks with each hand and foot, higher the further up the face; a leap whooshes as
+    // it takes off.
+    if (!onWall) climbFrom.current = -1;
+    else if (climbFrom.current < 0) climbFrom.current = ledge.y;
+    if (SOUND_BUS.motion && onWall && footfall(stride, gait.phase)) {
+      const face = heightOf(climb.tile) - climbFrom.current;
+      SOUND_BUS.motion(MOTION_CLIMB, face > 0 ? (ledge.y - climbFrom.current) / face : 0);
+    }
+    if (leapAt >= 0 && !leaping.current) SOUND_BUS.leap?.(ledge.hopLength);
+    leaping.current = leapAt >= 0;
     // A reaction's own sound: a rise as a float begins, a thump under a heavy landing, a click
     // per tick.
     if (SOUND_BUS.react) {
