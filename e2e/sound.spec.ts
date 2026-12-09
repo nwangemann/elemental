@@ -4,15 +4,23 @@ const slow = (ms: number) => (process.env.CI ? ms * 4 : ms);
 
 /**
  * Counts what the page does with WebAudio, since a test cannot hear it: contexts made,
- * oscillators and noise sources created, and how long each oscillator was asked to play (ms),
- * which tells a tick (20) and a stomp's thump (200) from chimes and step tones. A string, because this folder is checked without the
- * DOM library.
+ * oscillators and noise sources created, and how long each oscillator was asked to play (ms, from
+ * its start to its stop), which tells a tick (20) and a stomp's thump (200) from chimes and step
+ * tones. A string, because this folder is checked without the DOM library.
  */
 const PROBE = `
   window.soundProbe = { contexts: [], oscillators: 0, noises: 0, peak: 0, stops: [] };
+  // Measured from the oscillator's own start time, not from the clock: under load the audio
+  // clock moves on between the app reading it and this probe reading it, and 200 becomes 195.
+  const start = OscillatorNode.prototype.start;
+  OscillatorNode.prototype.start = function (when) {
+    this.probeStart = when ?? this.context.currentTime;
+    return start.call(this, when);
+  };
   const stop = OscillatorNode.prototype.stop;
   OscillatorNode.prototype.stop = function (when) {
-    window.soundProbe.stops.push(Math.round((when - this.context.currentTime) * 1000));
+    const from = this.probeStart ?? this.context.currentTime;
+    window.soundProbe.stops.push(Math.round((when - from) * 1000));
     return stop.call(this, when);
   };
   const Real = window.AudioContext;
