@@ -31,3 +31,4 @@ Two other trims were measured and turned down: another minifier (terser and SWC 
 - A feature switched on in a way the test's word list does not see (a new three add-on that sets a material property under another name) would compile to a shader error in the build only. The browser tests are the net for that.
 - A three upgrade that renames or restructures chunks fails `npm run check` or the build, not the running app. If the plugin ever stops matching three's build file at all, nothing is blanked and `size:check` fails on the total.
 - Drop this if three makes its shader library tree-shakeable, or moves to a renderer that builds shaders another way (the WebGPU renderer does).
+- The showcase mesh ([ADR 28](0028-showcase-mesh.md)) uses clear coat and iridescence, so the two chunks those need (the clear-coat normal and the iridescence fragment) came off the list the same day, as the test asks.

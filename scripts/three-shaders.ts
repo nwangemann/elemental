@@ -40,8 +40,6 @@ export const DROPPED_WITH_MATERIALS = [
  */
 export const OFF_SYMBOLS: Record<string, readonly string[]> = {
   USE_TRANSMISSION: ['transmission'],
-  USE_IRIDESCENCE: ['iridescence'],
-  USE_CLEARCOAT: ['clearcoat'],
   USE_CLEARCOAT_NORMALMAP: ['clearcoatNormalMap'],
   NUM_LIGHT_PROBE_GRIDS: ['LightProbeGrid'],
   NUM_CLIPPING_PLANES: ['clippingPlanes', 'clipIntersection'],
@@ -67,7 +65,6 @@ export const DROPPED_FEATURES = [
   'aomap_pars_fragment',
   'batching_vertex',
   'bumpmap_pars_fragment',
-  'clearcoat_normal_fragment_begin',
   'clearcoat_normal_fragment_maps',
   'clipping_planes_fragment',
   'clipping_planes_pars_fragment',
@@ -75,7 +72,6 @@ export const DROPPED_FEATURES = [
   'clipping_planes_vertex',
   'displacementmap_pars_vertex',
   'displacementmap_vertex',
-  'iridescence_fragment',
   'lightmap_pars_fragment',
   'lightprobes_pars_fragment',
   'logdepthbuf_fragment',

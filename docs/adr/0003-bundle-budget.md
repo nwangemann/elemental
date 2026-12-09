@@ -10,10 +10,10 @@ This section is the current state; the decision and its amendments below are the
 | Gzipped JavaScript                             | Budget | Ceiling in `size:check` | Measured (2026-12-09) |
 | ---------------------------------------------- | ------ | ----------------------- | --------------------- |
 | Shell (the entry chunk and its static imports) | 100 KB | 76 KB                   | 73 KB                 |
-| All chunks together                            | 450 KB | 328 KB                  | 327.4 KB              |
+| All chunks together                            | 450 KB | 331 KB                  | 327.4 KB              |
 
 - The budgets are the limits that matter to a visitor and have not changed since the decision. The ceilings sit just above the measured sizes, so growth is noticed, and are raised only on purpose, with an amendment here.
-- `size:check` rounds to a whole kilobyte, so the total fails from 328.5 KB: about 1.1 KB is left.
+- `size:check` rounds to a whole kilobyte, so the total fails from 331.5 KB. The ceiling is raised for the showcase mesh while it is built ([ADR 28](0028-showcase-mesh.md)) and is set again from the measured size when it is done.
 - A feature larger than that starts with a trim or with an amendment that raises the total ceiling.
 
 ## Context
@@ -119,3 +119,7 @@ The atom overhead ([ADR 26](0026-atom-overhead.md)) came to 2.6 KB gzipped: 2.0 
 With the total at its ceiling, a measurement by source file found the one large piece that could go: 26 KB of three is the GLSL of every built-in material and feature, which the bundler must keep because the renderer looks it up by name. The build now blanks the entries the app cannot reach ([ADR 27](0027-three-shader-trim.md)). The total drops from 334.2 to 327.4 KB and the ceiling follows it down to 328 KB, just above the measured total: the check fails from 328.5 KB, so about 1.1 KB is left. The shell (73 KB against 76 KB) and the budgets are unchanged.
 
 Also measured, and not done: another minifier (0.4 KB at best) and an `esnext` build target (nothing). What is left in three that the app does not use is code, not text: the animation classes (about 3 KB, kept because they assign to prototypes at module level) and the WebXR manager (about 4 KB, built by the renderer's constructor). Taking either out means rewriting three's code in the build, which is a larger risk than blanking strings.
+
+## Amendment (2026-12-09): room for the showcase mesh
+
+The showcase mesh ([ADR 28](0028-showcase-mesh.md)) needs three's physical material and two shader chunks the trim had taken out, more than the 1.1 KB that was free. The total ceiling goes from 328 to 331 KB while it is built, and comes down to just above the measured size when it is done.

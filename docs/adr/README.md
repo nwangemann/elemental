@@ -31,3 +31,4 @@ Each record states one decision, why it was made and what it costs. Later change
 | [25](0025-hero-overrides.md)         | Hero overrides: single elements that wake into their own look, as partial themes.                                             |
 | [26](0026-atom-overhead.md)          | The atom overhead: a turning shell model over the figure while the Atom tab shows.                                            |
 | [27](0027-three-shader-trim.md)      | Shader text the app never uses leaves the build.                                                                              |
+| [28](0028-showcase-mesh.md)          | The showcase mesh: one physical material, drawn over the tile underfoot, for clear coat, iridescence and liquid.              |
