@@ -339,6 +339,19 @@ export const HEROES: Readonly<Partial<Record<string, Theme>>> = {
     [6, 1.5, 0.2, 0.6, 0.05, 2, 0.045, '#d6b27c'],
     '#e6dfd2',
   ),
+  Cl: family(
+    'halogen',
+    'Chlorine gas: a pale yellow-green haze.',
+    {
+      roughness: 0.5,
+      metalness: 0,
+      glow: 0.3,
+      pulse: 0.35,
+    },
+    // The family's vapour, thicker, in a deeper green so it shows over the tile.
+    [14, 4, 0.2, 0.8, 0.3, 2.2, 0.07, '#a5c93a'],
+    '#d6e383',
+  ),
 };
 
 /** An element's theme: its hero override if it has one, else its family's. */
