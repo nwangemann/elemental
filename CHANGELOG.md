@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Leave the figure standing and it grows bored: after about 24 seconds it stretches, taps a foot and waves by turns, and after 45 it sits down on its feet until you move it. Any key, tap or leap stands it straight up again. With reduced motion it only stands.
+- Fixed: once the figure had walked anywhere, it never looked around or waved again when left alone.
 - With reduced motion on, a woken tile's glow holds steady instead of pulsing: the noble gases, the radioactive tiles and mercury's sheen no longer breathe.
 - The surface underfoot, tuned: liquid oxygen's ripple now catches the light, argon, krypton and xenon keep their violet instead of washing out to white, and neon, helium and hydrogen wake under glass like the other lit tubes.
 - Carbon wakes as a darker graphite, and its label turns light so it stays readable. Any tile that wakes dark can now do the same.

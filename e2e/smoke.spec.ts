@@ -707,3 +707,39 @@ test('a context lights its elements, lists its compounds and goes into the link'
   await tray.getByRole('button', { name: 'Close Combine' }).click();
   await expect(page).toHaveURL(/#\/O$/);
 });
+
+test('a figure left standing sits down, and a key stands it up and walks on', async ({ page }) => {
+  // The production build has no tuning seam, and the default sit comes after 45 s. Serve the
+  // config chunk with short timings instead, and fail loudly if its defaults change shape.
+  const defaults = 'idlePeriod:8,';
+  const boredom = 'boredAfter:24,sitAfter:45,sitTime:.9';
+  let rewritten = 0;
+  await page.route('**/assets/*.js', async (route) => {
+    const response = await route.fetch();
+    const body = await response.text();
+    if (!body.includes(boredom)) return route.fulfill({ response, body });
+    rewritten += 1;
+    const short = body
+      .replace(defaults, 'idlePeriod:3,')
+      .replace(boredom, 'boredAfter:3,sitAfter:11.5,sitTime:.9');
+    return route.fulfill({ response, body: short });
+  });
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+
+  await page.goto('/');
+  const status = page.locator('[data-tile]');
+  await expect(status).toHaveAttribute('data-tile', '1', { timeout: slow(15_000) });
+  expect(rewritten).toBe(1);
+
+  // Stand through the stretch (3 s), a look (6 s), the tap (9 s) and the sit (11.5 s), as the
+  // frame sheets do: the pose is not in the page, so the core tests prove each pose and
+  // this proves the scene runs through them without a fault.
+  await page.waitForTimeout(slow(13_000));
+  expect(errors).toEqual([]);
+
+  // Seated, a step key still lands on the next element: rousing hands the figure back at once.
+  await page.keyboard.press(']');
+  await expect(status).toHaveAttribute('data-tile', '2', { timeout: slow(10_000) });
+  expect(errors).toEqual([]);
+});
