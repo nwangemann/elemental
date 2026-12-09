@@ -2,7 +2,8 @@ name: deploy
 
 # Publishes a release to GitHub Pages (ADR 0021). Pushing a `v*` tag deploys that tag; a manual
 # run deploys the ref it is given (default: the latest tag), so main's work in progress never
-# goes live by itself.
+# goes live by itself. The release is checked first (check.yml, with the browser tests): a red
+# check stops the deploy.
 on:
   push:
     tags: ['v*']
@@ -21,23 +22,45 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  build:
+  # Names the release once, so the check and the build work on the same commit.
+  resolve:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 5
+    outputs:
+      ref: ${{ steps.ref.outputs.ref }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
           fetch-depth: 0
-      - name: Check out the release
+      - id: ref
+        name: Find the release
         env:
           REF: ${{ inputs.ref }}
         run: |
           if [ -z "$REF" ]; then
             if [ "$GITHUB_REF_TYPE" = tag ]; then REF="$GITHUB_REF_NAME"; else REF=$(git tag --list 'v*' --sort=-v:refname | head -n 1); fi
           fi
-          echo "Deploying $REF"
-          git checkout --detach "$REF"
+          SHA=$(git rev-parse --verify --quiet "$REF^{commit}") || { echo "No such tag or commit: $REF"; exit 1; }
+          echo "Deploying $REF ($SHA)"
+          echo "ref=$SHA" >> "$GITHUB_OUTPUT"
+
+  # The release must pass the check and the browser tests before it is built for Pages.
+  verify:
+    needs: resolve
+    uses: ./.github/workflows/check.yml
+    with:
+      ref: ${{ needs.resolve.outputs.ref }}
+
+  build:
+    needs: [resolve, verify]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ needs.resolve.outputs.ref }}
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 24

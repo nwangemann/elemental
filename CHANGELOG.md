@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- A release goes live only after it passes the check and the browser tests; before, a tag deployed even when they failed.
+
 ## 0.8.0 — 2026-12-08
 
 Hero elements: fifteen that wake into a look of their own.

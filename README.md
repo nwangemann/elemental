@@ -69,11 +69,11 @@ npm run test:e2e   # production build in headless Chromium, incl. an accessibili
 npm run perf       # time to first move and frame work, see docs/performance.md
 ```
 
-CI runs `check` and the browser tests on every push and pull request (`.github/workflows/check.yml`).
+CI runs `check` and the browser tests on every push and pull request (`.github/workflows/check.yml`), and again on a release before it is deployed.
 
 ## Release it
 
-Move the changelog's Unreleased entries under a new version heading, set `version` in `package.json`, then tag and push, for example `git tag v0.3.1 && git push origin v0.3.1`. The tag deploys itself to GitHub Pages (`.github/workflows/deploy.yml`, [ADR 21](docs/adr/0021-pages-deploy.md)); `main` alone never goes live.
+Move the changelog's Unreleased entries under a new version heading, set `version` in `package.json`, then tag and push, for example `git tag v0.3.1 && git push origin v0.3.1`. The tag deploys itself to GitHub Pages once it passes the check and the browser tests (`.github/workflows/deploy.yml`, [ADR 21](docs/adr/0021-pages-deploy.md)); `main` alone never goes live.
 
 ## Docs
 
