@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 0.13.0 — 2026-12-09
+
+A smoother phone sheet, and floats that survive the height lens.
+
 - On a phone the element sheet slides when it folds and opens, instead of snapping (a single jump with reduced motion).
 - Hopping or leaping onto hydrogen, helium or neon now floats too: the hop rises higher and drifts down slower, so the float still shows when the height lens has raised the tiles.
 
