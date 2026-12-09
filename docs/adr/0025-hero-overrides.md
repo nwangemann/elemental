@@ -14,7 +14,7 @@ Family themes ([ADR 6](0006-family-themes.md)) give every element a look, and fa
 - **Everything reads the merged theme.** The tile's surface and glow colour, the particles and the panel's accent all come from `themeFor`, so the panel turns gold with the tile. The explorer's list keeps the family accent, since it is a key like the table.
 - **Heroes are added one at a time**, each tuned by eye. Gold is the first.
 
-Left out: per-material effects such as a liquid mirror for mercury or refraction for diamond, which need the dedicated showcase mesh ADR 6 describes; a legend or list of heroes; hero sounds.
+Left out: per-material effects such as a liquid mirror for mercury or refraction for diamond, which need the dedicated showcase mesh ADR 6 describes; a legend or list of heroes. Hero sounds were left out at first; a hero may now name a chime voice (below).
 
 Alternatives: a hero colour at rest (breaks the family key, and under no lens gold would be the one odd tile in its block); a separate hero material or mesh (a draw call and a code path per hero, for what data on the shared material can show).
 
@@ -40,3 +40,4 @@ Alternatives: a hero colour at rest (breaks the family key, and under no lens go
 - Hydrogen glows the pink-magenta of a hydrogen discharge tube (`#f07ae8`, glow `#ff3fd0` at 0.9), the second hero after neon that takes the colour of its own light, with small pale wisps that rise fast (`#ffe6fb`, pull 1.2). It is brighter and more magenta than the lanthanides' dusty pink, the nearest family colour, which sits at the far side of the table.
 - Helium glows the peach of a helium discharge tube (`#ffb37a`, glow `#ff8a3d` at 1.1) with slow pale motes that rise (`#fff3dc`, pull 0.35). Two paler passes (`#ffd9a8`, `#ffc890`) came out as a cream tile that could be taken for platinum or for unlit: on the shared material a strong glow washes a pale colour toward white, so a pale lit hero needs a more saturated wake colour than the look it is after. It is the third hero lit in its own discharge colour, after neon below it and hydrogen across the row.
 - Under a colour lens whose ramp passes near the hero's colour (density puts the heavy metals in yellow) the hero stands out less; the particles and the panel still mark it.
+- A hero may name its own chime voice (`Theme.voice`, a `VoiceName` from `core/sound.ts`); without one it chimes in its family's. Gold is the first (2026-12-09): the transition metals' bell made brighter, with louder bar partials, a fifth one above them (the free bar's 13.34) and a longer ring. Platinum, beside it, falls on the same note, so the two can be compared directly; the browser test counts gold's five partials against platinum's four. Forming chords keep the family voices.

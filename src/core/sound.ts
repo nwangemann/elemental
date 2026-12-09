@@ -56,9 +56,15 @@ interface Voice {
 }
 
 /** Partials of a struck free bar, which is what makes a tone read as metal. */
-const BAR = [2.76, 5.4, 8.93] as const;
+const BAR = [2.76, 5.4, 8.93, 13.34] as const;
 
-const VOICES: Readonly<Record<Category, Voice>> = {
+/**
+ * A chime voice by name: every family has one, and a hero (`Theme.voice`, ADR 25) may name one
+ * of its own.
+ */
+export type VoiceName = Category | 'gold';
+
+const VOICES: Readonly<Record<VoiceName, Voice>> = {
   // Warm and soft, a little out of tune with itself.
   alkali: {
     partials: [
@@ -88,6 +94,19 @@ const VOICES: Readonly<Record<Category, Voice>> = {
     ],
     attack: 0.002,
     ring: 1.6,
+  },
+  // Gold: the transition bell made brighter, its bar partials louder and a fifth above them,
+  // ringing a little longer.
+  gold: {
+    partials: [
+      [1, 1],
+      [BAR[0], 0.6],
+      [BAR[1], 0.4],
+      [BAR[2], 0.22],
+      [BAR[3], 0.12],
+    ],
+    attack: 0.002,
+    ring: 1.9,
   },
   // A duller bell.
   'post-transition': {
@@ -175,9 +194,12 @@ export interface Chime {
   partials: Partial[];
 }
 
-/** The chime for element `number` of family `category`. Higher partials die away sooner. */
-export function chimeOf(number: number, category: Category, p: SoundParams): Chime {
-  const voice = VOICES[category];
+/**
+ * The chime for element `number` in `voice`: its family's, or a hero's own (`Theme.voice`).
+ * Higher partials die away sooner.
+ */
+export function chimeOf(number: number, name: VoiceName, p: SoundParams): Chime {
+  const voice = VOICES[name];
   const pitch = chimePitch(number, p);
   const audible = voice.partials.filter(([ratio]) => pitch * ratio <= MAX_PARTIAL_HZ);
   const total = audible.reduce((sum, [, level]) => sum + level, 0);

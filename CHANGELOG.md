@@ -3,6 +3,7 @@
 ## Unreleased
 
 - A volume slider sits beside the Sound button while sound is on, and the level is remembered for the next visit.
+- Gold chimes a brighter bell than the other transition metals.
 
 ## 0.11.0 — 2026-12-09
 

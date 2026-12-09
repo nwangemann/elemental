@@ -4,6 +4,7 @@ import { carriedCounts, carryStep, type Carry } from '../core/carry.ts';
 import { exactMatches } from '../core/combine.ts';
 import { COMPOUNDS } from '../core/compounds/index.ts';
 import { pickFormed } from '../core/forming.ts';
+import { themeFor } from '../core/themes.ts';
 import {
   chimeOf,
   footstepOf,
@@ -219,7 +220,12 @@ function hearCombine(s: AppState, before: AppState): void {
 function chimeTile(number: number | undefined): void {
   const element = number === undefined ? undefined : ELEMENTS[number - 1];
   if (element)
-    strike([{ delay: 0, chime: chimeOf(element.number, element.category, CONFIG.sound) }]);
+    strike([
+      {
+        delay: 0,
+        chime: chimeOf(element.number, themeFor(element).voice ?? element.category, CONFIG.sound),
+      },
+    ]);
 }
 
 function chimeUnderfoot(): void {

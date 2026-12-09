@@ -154,6 +154,30 @@ test('a tile that wakes chimes, once, and only with sound on', async ({ page }) 
   expect((await probe(page)).oscillators).toBe(before + 3);
 });
 
+test('gold chimes a brighter bell, one partial more than platinum on the same note', async ({
+  page,
+}) => {
+  // Switching sound on while standing chimes the tile underfoot and nothing else.
+  const partials = async () => {
+    const before = (await probe(page)).oscillators;
+    await page.keyboard.press('m');
+    await expect.poll(async () => (await probe(page)).oscillators).toBeGreaterThan(before);
+    await page.waitForTimeout(300);
+    const { oscillators } = await probe(page);
+    await page.keyboard.press('m');
+    await expect.poll(async () => (await probe(page)).state).toBe('suspended');
+    return oscillators - before;
+  };
+  await ready(page, '/#/Pt', '78');
+  expect(await partials()).toBe(4);
+  // A fly-to with sound off makes nothing.
+  await page.evaluate("location.hash = '#/Au'");
+  await expect(page.locator('[data-tile]')).toHaveAttribute('data-tile', '79', {
+    timeout: slow(15_000),
+  });
+  expect(await partials()).toBe(5);
+});
+
 test('walking makes footsteps, and none once sound is off again', async ({ page }) => {
   await ready(page);
   const walk = async () => {

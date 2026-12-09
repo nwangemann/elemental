@@ -2,6 +2,7 @@ import type { Category } from './elements/categories.ts';
 import type { Element } from './elements/schema.ts';
 import { CATEGORY_COLORS, LABEL_COLOR } from './palette.ts';
 import type { ParticlePreset } from './particles.ts';
+import type { VoiceName } from './sound.ts';
 
 /**
  * How a tile's surface looks when fully awake. `roughness` and `metalness` are the usual PBR
@@ -37,6 +38,8 @@ export interface Theme {
   showcase?: Showcase;
   /** The woken tile is dark, so its label turns to `LABEL_LIGHT` as it wakes; dark ink if left out. */
   lightLabel?: true;
+  /** A hero's own chime voice (`core/sound.ts`); the family's if left out. */
+  voice?: VoiceName;
 }
 
 /**
@@ -255,22 +258,26 @@ export function themeOf(category: Category): Theme {
  * their family's. At rest a hero keeps its family colour, so the table stays a family key.
  */
 export const HEROES: Readonly<Partial<Record<string, Theme>>> = {
-  Au: family(
-    'transition',
-    // Polished gold, warm and bright.
-    {
-      roughness: 0.16,
-      metalness: 1,
-      glow: 0.12,
-      pulse: 0,
-    },
-    // Flecks of gold leaf tossed up, glittering down.
-    [14, 3, 0.9, 0.7, -1.6, 1.3, 0.04, '#fff1b8'],
-    '#ffc530',
-    undefined,
-    // Polished: a sharp clear coat over the brushed gold.
-    { dome: 0.6 },
-  ),
+  Au: {
+    ...family(
+      'transition',
+      // Polished gold, warm and bright.
+      {
+        roughness: 0.16,
+        metalness: 1,
+        glow: 0.12,
+        pulse: 0,
+      },
+      // Flecks of gold leaf tossed up, glittering down.
+      [14, 3, 0.9, 0.7, -1.6, 1.3, 0.04, '#fff1b8'],
+      '#ffc530',
+      undefined,
+      // Polished: a sharp clear coat over the brushed gold.
+      { dome: 0.6 },
+    ),
+    // A brighter bell than the other transition metals.
+    voice: 'gold',
+  },
   Cu: family(
     'transition',
     // Polished copper, warm and red.

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { CONFIG_DEFAULTS } from './config.ts';
 import { CATEGORIES } from './elements/categories.ts';
+import { themeFor } from './themes.ts';
 import {
   CHORD_NOTES,
   MOTION_CLIMB,
@@ -87,6 +88,19 @@ describe('chime voices', () => {
     expect(partials.length).toBe(4);
     for (let i = 1; i < partials.length; i++)
       expect(partials[i]!.decay).toBeLessThan(partials[i - 1]!.decay);
+  });
+
+  it('gives gold a brighter bell than the transition metals', () => {
+    const gold = chimeOf(79, 'gold', P);
+    const bell = chimeOf(79, 'transition', P);
+    expect(gold.partials.length).toBe(bell.partials.length + 1);
+    expect(gold.partials.reduce((sum, x) => sum + x.gain, 0)).toBeCloseTo(P.chimeGain);
+    // More of its level sits above the fundamental, and it rings longer.
+    expect(gold.partials[0]!.gain).toBeLessThan(bell.partials[0]!.gain);
+    expect(gold.partials[0]!.decay).toBeGreaterThan(bell.partials[0]!.decay);
+    expect(gold.partials.at(-1)!.frequency).toBeLessThanOrEqual(10_000);
+    expect(themeFor({ symbol: 'Au', category: 'transition' }).voice).toBe('gold');
+    expect(themeFor({ symbol: 'Pt', category: 'transition' }).voice).toBeUndefined();
   });
 
   it('scales the ring with chimeRing', () => {
