@@ -7,7 +7,7 @@ Budgets and how to measure them. The decisions behind them are in [ADR 3](adr/00
 | What                                   | Budget                  | Enforced by     |
 | -------------------------------------- | ----------------------- | --------------- |
 | Shell JavaScript (gzipped)             | 100 KB (ceiling 76 KB)  | `npm run check` |
-| All JavaScript (gzipped)               | 450 KB (ceiling 332 KB) | `npm run check` |
+| All JavaScript (gzipped)               | 450 KB (ceiling 334 KB) | `npm run check` |
 | Time to first move, fast connection    | 2 s                     | `npm run perf`  |
 | Frame work while walking, p95          | 8 ms                    | `npm run perf`  |
 | Frame rate on an integrated-GPU laptop | 60 fps                  | manual check    |
@@ -30,7 +30,7 @@ M1 Pro, headless Chromium, production build. The load times and the first frame-
 - Forming (8 s walk headless, production build, calcium carbonate forming): 0.4 ms median, 0.5 ms p95; 14 draw calls while the model and the table arcs show (ADR 20 allows 15). The forming animation and the arcs keep frames coming for about 3 s; after that the model turns at the idle frame rate.
 - Character motion (2026-12-08: climbing, the fly-to leap, balancing, idle acts): frame work while walking unchanged at 0.3 ms median, 0.4–0.5 ms p95, 11 draw calls. All of it is arithmetic on the one figure; it adds no draw calls.
 - Idle: 23–24 fps headless, 21 fps in a 120 Hz browser pane (was the display rate).
-- JavaScript: 73 KB shell, 332 KB total (331.64 KB exact; ceilings 76 and 332 KB, and the check fails from 332.5; measured 2026-12-08, after the fifteenth hero override, ADR 0003). Plus the 32 KB label atlas image, fetched with the scene.
+- JavaScript: 73 KB shell, 334 KB total (334.2 KB exact; ceilings 76 and 334 KB, and the check fails from 334.5; measured 2026-12-08, after the atom overhead, ADR 0003). Plus the 32 KB label atlas image, fetched with the scene.
 - Combine's candidate highlight (2026-12-08): frame work unchanged at 0.3 ms median, 0.4 ms p95 while walking and 0.4 ms, 0.5 ms p95 while forming; 11 draw calls, 14 while a compound is formed. The glow is written into the per-tile surface values a waking tile already uses, for all 118 tiles only while it eases (a quarter of a second after the carry changes), so it adds no draw call, attribute or shader work.
 - Element reactions (2026-12-08): frame work while walking unchanged at 0.3 ms median, 0.4–0.5 ms p95, 11 draw calls. A reaction is one more function call per frame on the one figure and draws nothing new.
 - Sound (2026-12-08): frame work while walking unchanged at 0.3 ms median, 0.5 ms p95, 11 draw calls, measured with sound off as shipped; switched on, the scene's extra work is one function call per footfall. In headless Chromium a chime plus a few footsteps peak at 0.23 of full scale at the output.
@@ -55,3 +55,5 @@ Gzipped JavaScript by package (`npm run size:check`, each part gzipped alone, so
 Family particles are 1.25 KB of the app code, all in the scene chunk: the pool and its motion, the ten presets on the themes and the instanced mesh that draws them (ADR 0003 estimated 1.3 KB). Combine's candidate highlight is 0.35 KB of the app code, after two trims that won back 0.3 KB (one lazy chunk for combine's scene parts instead of two, and no comments inside shader text; ADR 0003). Element reactions are 0.9 KB of the app code: 0.6 KB of rules and wiring in the scene chunk, 0.2 KB of sounds in the `engine` chunk and the rest configuration. Sound is 2.8 KB: 2.0 KB in the `engine` chunk (the engine and the pitch and timbre tables), fetched only when sound is first switched on, and the rest the switch and its stored flag in the shell.
 
 Tile labels cost no library: they draw from a baked atlas (ADR 13), which replaced 44 KB of troika text code and its 31 KB font fetch. three is tree-shaken: in the production build React Three Fiber sees a curated `three` namespace instead of the whole one (ADR 0012).
+
+- The atom overhead (2026-12-08, [ADR 26](adr/0026-atom-overhead.md)): 15 draw calls while it shows against 12 standing on a tile, and about 0.1 ms more frame work with oganesson's 118 electrons (1.1 ms median, 2.2 ms p95, against 1.0 and 2.0 ms walking without it; each frame timed with `gl.finish` in headless Chromium on the GPU at 1280 × 720, production build, a coarser clock than the perf run's). While it shows the scene draws every display frame.

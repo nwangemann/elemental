@@ -410,6 +410,29 @@ test('the atom tab draws chromium and notes its filling-rule exception', async (
   await expect(panel.getByText('Chromium breaks the filling rule')).toBeVisible();
 });
 
+test('the atom tab floats the atom over the figure, and another tab takes it away', async ({
+  page,
+}) => {
+  // The perf overlay's draw calls are the scene's own count: the model is three meshes, and a
+  // family particle in the air is one more or less.
+  await page.goto('/?perf#/C');
+  const panel = page.getByRole('complementary', { name: 'Carbon' });
+  await expect(panel).toBeVisible({ timeout: slow(15_000) });
+  const calls = async () => Number(await page.locator('[data-calls]').getAttribute('data-calls'));
+  await expect.poll(calls, { timeout: slow(10_000) }).toBeGreaterThan(0);
+  await page.waitForTimeout(slow(2_000));
+  const before = await calls();
+  await panel.getByRole('tab', { name: 'Atom' }).click();
+  await expect.poll(calls, { timeout: slow(10_000) }).toBeGreaterThanOrEqual(before + 2);
+  await panel.getByRole('tab', { name: 'Overview' }).click();
+  await expect.poll(calls, { timeout: slow(10_000) }).toBeLessThanOrEqual(before + 1);
+  // Closing the panel on the Atom tab takes it away too.
+  await panel.getByRole('tab', { name: 'Atom' }).click();
+  await expect.poll(calls, { timeout: slow(10_000) }).toBeGreaterThanOrEqual(before + 2);
+  await page.keyboard.press('Escape');
+  await expect.poll(calls, { timeout: slow(10_000) }).toBeLessThanOrEqual(before + 1);
+});
+
 test('C picks up atoms into the Combine tray, which steps, clears and closes', async ({ page }) => {
   await page.goto('/');
   const status = page.locator('[data-tile]');

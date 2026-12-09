@@ -42,6 +42,7 @@ export function FramePacer({
   orbs,
   form,
   particles,
+  atom,
 }: {
   pacer: Pacer;
   controller: ControllerState;
@@ -59,6 +60,8 @@ export function FramePacer({
   form: FormClock;
   /** Set while a burst of family particles is in the air. */
   particles: ParticleFlag;
+  /** Set while the atom overhead turns. */
+  atom: ParticleFlag;
 }) {
   const invalidate = useThree((s) => s.invalidate);
   const pose = useMemo(() => new Float64Array(7), []);
@@ -106,6 +109,7 @@ export function FramePacer({
       orbs.moving ||
       form.moving ||
       particles.moving ||
+      atom.moving ||
       era.moved ||
       era.moving;
     const wait = stepPacer(pacer, delta, busy, CONFIG.pacing);

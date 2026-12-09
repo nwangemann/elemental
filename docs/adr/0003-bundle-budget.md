@@ -7,13 +7,13 @@
 
 This section is the current state; the decision and its amendments below are the history, oldest first.
 
-| Gzipped JavaScript                             | Budget | Ceiling in `size:check` | Measured (2026-12-08, 0.8.0) |
-| ---------------------------------------------- | ------ | ----------------------- | ---------------------------- |
-| Shell (the entry chunk and its static imports) | 100 KB | 76 KB                   | 73 KB                        |
-| All chunks together                            | 450 KB | 332 KB                  | 331.6 KB                     |
+| Gzipped JavaScript                             | Budget | Ceiling in `size:check` | Measured (2026-12-08) |
+| ---------------------------------------------- | ------ | ----------------------- | --------------------- |
+| Shell (the entry chunk and its static imports) | 100 KB | 76 KB                   | 73 KB                 |
+| All chunks together                            | 450 KB | 334 KB                  | 334.2 KB              |
 
 - The budgets are the limits that matter to a visitor and have not changed since the decision. The ceilings sit just above the measured sizes, so growth is noticed, and are raised only on purpose, with an amendment here.
-- `size:check` rounds to a whole kilobyte, so the total fails from 332.5 KB: under 1 KB is left.
+- `size:check` rounds to a whole kilobyte, so the total fails from 334.5 KB: about 0.3 KB is left.
 - The next feature starts with a trim or with an amendment that raises the total ceiling.
 
 ## Context
@@ -109,3 +109,7 @@ Built (2026-12-08): the merge and gold, the first hero, came to 0.12 KB together
 ## Amendment (2026-12-08): theme notes leave the bundle
 
 Twelve heroes in, the total had reached 332.1 KB. Each theme carried a `note`, a sentence on what its surface is meant to suggest, which nothing read at run time: 22 strings shipped for the benefit of whoever reads the source. They are now comments beside each entry, and `Theme` has no `note` field. 0.55 KB: the total is 331.5 KB, and the 332 KB ceiling stands with room for the heroes still planned.
+
+## Amendment (2026-12-08): room for the atom overhead
+
+The atom overhead ([ADR 26](0026-atom-overhead.md)) came to 2.6 KB gzipped: 2.0 KB in its own lazy chunk (the mesh component, the model's maths, and three's torus geometry, which nothing else uses) and the rest in the scene and shell (its settings, the store field, the wiring). Two splits were avoided on the way: the panel hands the scene the shell counts through the store, so the configuration parser stays in the panel's chunk, and the model's spring is written out instead of imported from Combine's forming code. The total is 334.2 KB and the shell 73 KB. The total ceiling rises from 332 KB to 334 KB, just above the measured total. The shell ceiling (76 KB) and the 450 KB budget are unchanged.

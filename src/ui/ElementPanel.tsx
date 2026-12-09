@@ -140,7 +140,7 @@ export function ElementPanel() {
           Add to Combine <kbd>C</kbd>
         </button>
       </p>
-      <Tabs element={element} />
+      <Tabs element={element} open={open} />
       <p className="panel-source">Data: PubChem (NIH) and Wikidata.</p>
     </aside>
   );
@@ -166,7 +166,7 @@ function Highlights({ element, previous }: { element: Element; previous: Element
   );
 }
 
-function Tabs({ element }: { element: Element }) {
+function Tabs({ element, open }: { element: Element; open: boolean }) {
   const [active, setActive] = useState(0);
   const tabs = useRef<(HTMLButtonElement | null)[]>([]);
   const base = useId();
@@ -205,6 +205,18 @@ function Tabs({ element }: { element: Element }) {
   };
 
   const tab = TABS[active] ?? TABS[0]!;
+  // The scene floats the atom over the figure while this tab shows (ADR 26).
+  const atomView = open && tab.id === 'atom';
+  useEffect(() => {
+    if (!atomView) return;
+    const { shells, valenceShell } = atomOf(element.electronConfiguration);
+    useAppStore.getState().setAtomView({
+      number: element.number,
+      shells: shells.map((s) => s.electrons),
+      valence: shells.findIndex((s) => s.n === valenceShell),
+    });
+    return () => useAppStore.getState().setAtomView(null);
+  }, [atomView, element]);
   return (
     <>
       <div className="panel-tabs" role="tablist" aria-label="Element details">

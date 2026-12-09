@@ -105,7 +105,7 @@ export function Character({
   ledge: LedgeState;
   /** Parent-owned, like `controller`, so the carried orbs can bob with the walk. */
   gait: GaitState;
-  /** Combine's form clock: while a compound is formed overhead, the arms hold it up. */
+  /** Combine's form clock: while a compound is formed overhead, the arms hold it up (as they do the atom, ADR 26). */
   clock: FormClock;
   /** A fly-to's leap, started by `FlightHandler`; while one is on it moves the body. */
   leap: Leap;
@@ -252,7 +252,7 @@ export function Character({
       footingMoves(footing, on, on === GROUND ? 0 : restTop(activation, on - 1), dt, p) && !reduced;
     stepArms(
       gait,
-      clock.id !== null,
+      clock.id !== null || useAppStore.getState().atomView !== null,
       airLift(ledge, p),
       onWall,
       dt,

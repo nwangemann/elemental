@@ -87,7 +87,7 @@ export interface GaitState {
   phase: number;
   /** 0 standing, 1 walking at full speed or faster. */
   blend: number;
-  /** 0 arms free, 1 holding a formed compound overhead. */
+  /** 0 arms free, 1 holding a formed compound, or the atom (ADR 26), overhead. */
   hold: number;
   /** 0 on the ground, 1 arms up for a hop or a fall. */
   air: number;

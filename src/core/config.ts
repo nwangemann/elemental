@@ -288,6 +288,32 @@ export const CONFIG_DEFAULTS = {
     /** Multiplies every family's burst and trickle; 0 switches particles off. */
     amount: 1,
   },
+  atom: {
+    /** The atom overhead (`core/atomModel.ts`, ADR 26): its centre's height above the feet. */
+    lift: 1.26,
+    /** Radius of the innermost ring, of a seventh ring, and the most two rings stand apart. */
+    inner: 0.14,
+    radius: 0.5,
+    maxStep: 0.085,
+    /**
+     * Radii of the nucleus cluster, of one nucleon in it and of an electron, and the most of
+     * the gap to its neighbour on a crowded ring an electron's radius may take.
+     */
+    nucleus: 0.055,
+    nucleon: 0.028,
+    electron: 0.016,
+    crowd: 0.24,
+    /** A ring's thickness as a share of its radius, and how see-through the rings are. */
+    ringTube: 0.02,
+    ringOpacity: 0.55,
+    /** Rad/s: the whole model's turn, the innermost electrons' orbit and each ring's drift. */
+    spin: 0.25,
+    orbit: 2.4,
+    precess: 0.2,
+    /** Seconds for the model to spring out, and for a ring to follow the one inside it. */
+    appear: 0.6,
+    stagger: 0.07,
+  },
 };
 
 export type Config = typeof CONFIG_DEFAULTS;
@@ -478,6 +504,23 @@ export const CONFIG_RANGES: { [G in ConfigGroup]: { [K in keyof Config[G]]: Rang
   particles: {
     pool: { min: 0, max: 256, step: 1 },
     amount: { min: 0, max: 3, step: 0.05 },
+  },
+  atom: {
+    lift: { min: 0.6, max: 2.5, step: 0.01 },
+    inner: { min: 0.05, max: 0.4, step: 0.005 },
+    radius: { min: 0.15, max: 1, step: 0.01 },
+    maxStep: { min: 0.02, max: 0.3, step: 0.005 },
+    nucleus: { min: 0.01, max: 0.2, step: 0.005 },
+    nucleon: { min: 0.005, max: 0.1, step: 0.001 },
+    electron: { min: 0.005, max: 0.06, step: 0.001 },
+    crowd: { min: 0.05, max: 0.5, step: 0.01 },
+    ringTube: { min: 0.002, max: 0.05, step: 0.001 },
+    ringOpacity: { min: 0, max: 1, step: 0.05 },
+    spin: { min: 0, max: 2, step: 0.05 },
+    orbit: { min: 0, max: 8, step: 0.1 },
+    precess: { min: 0, max: 2, step: 0.05 },
+    appear: { min: 0.05, max: 3, step: 0.05 },
+    stagger: { min: 0, max: 0.5, step: 0.01 },
   },
 };
 

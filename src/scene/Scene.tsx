@@ -50,6 +50,9 @@ const combineScene = () => import('./combineScene.ts');
 const Orbs = lazy(() => combineScene().then((m) => ({ default: m.Orbs })));
 const Suggestions = lazy(() => combineScene().then((m) => ({ default: m.Suggestions })));
 
+// The atom overhead loads the first time the panel shows its Atom tab (ADR 26).
+const AtomModel = lazy(() => import('./AtomModel.tsx'));
+
 /** The character starts on the deep-linked element (`#/Au`), or on hydrogen. */
 function spawnTile() {
   const linked = parseDeepLink(window.location.hash, ELEMENTS);
@@ -93,6 +96,10 @@ export function Scene({ onPerf }: { onPerf?: (report: Readonly<PerfReport>) => v
   const combineOpen = useAppStore((s) => s.combine.open);
   const [combineOpened, setCombineOpened] = useState(combineOpen);
   if (combineOpen && !combineOpened) setCombineOpened(true);
+  const atomFlag = useMemo<ParticleFlag>(() => ({ moving: false }), []);
+  const atomView = useAppStore((s) => s.atomView !== null);
+  const [atomSeen, setAtomSeen] = useState(atomView);
+  if (atomView && !atomSeen) setAtomSeen(true);
   return (
     <>
       <Canvas
@@ -166,6 +173,17 @@ export function Scene({ onPerf }: { onPerf?: (report: Readonly<PerfReport>) => v
             <Suggestions layer={suggest} />
           </Suspense>
         )}
+        {atomSeen && (
+          <Suspense fallback={null}>
+            <AtomModel
+              key={`atom-${version}`}
+              controller={controller}
+              ledge={ledge}
+              form={formClock}
+              flag={atomFlag}
+            />
+          </Suspense>
+        )}
         <TapMarkerMesh marker={marker} target={target} activation={activation} />
         <QualityGovernor pacer={pacer} />
         {onPerf && <PerfProbe onReport={onPerf} />}
@@ -184,6 +202,7 @@ export function Scene({ onPerf }: { onPerf?: (report: Readonly<PerfReport>) => v
           orbs={orbs}
           form={formClock}
           particles={particles}
+          atom={atomFlag}
         />
       </Canvas>
       <Joystick stick={stick} />

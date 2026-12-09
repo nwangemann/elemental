@@ -16,6 +16,7 @@ The app is a DOM shell that paints first, a 3D scene that loads after it, and a 
   - `flight` is the latest fly-to request (`flyTo(number)`), from the explorer or a deep link.
   - `panelClosed` is true while the player has closed the panel with Esc on the current tile; entering another tile resets it.
   - `panelTab` is the latest request to show a panel tab (`showTab(number, tab)`, from the compound card's electrons links): it flies to the element, reopens the panel and counts up `seq`, so asking twice works.
+  - `atomView` is the atom the open panel's Atom tab shows (`setAtomView`: the element's number, its electrons per shell and the outer shell's index), or null on another tab or with the panel closed; the scene floats it over the figure ([ADR 26](adr/0026-atom-overhead.md)).
   - `lastTile` is the last tile stood on (kept while off the table) and `offTable` is true while the character is on the ground (ADR 0009); both change only on change.
   - `returnSeq` counts return requests (`requestReturn()`).
   - `walk` is the latest walk request (`walkTo(number)`, Combine's Show me), carried out like a return.

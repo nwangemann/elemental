@@ -42,6 +42,16 @@ export interface Flight {
 /** The element panel's tabs. */
 export type PanelTab = 'overview' | 'properties' | 'atom';
 
+/**
+ * The Atom tab's element as the scene draws it: electrons per shell, innermost first, and the
+ * index of the outer shell. The panel works it out, so the scene needs no configuration parser.
+ */
+export interface AtomView {
+  number: number;
+  shells: readonly number[];
+  valence: number;
+}
+
 /** Where the sound choice is kept between visits (ADR 22). */
 const SOUND_KEY = 'elemental:sound';
 
@@ -73,6 +83,12 @@ export interface AppState {
   panelTab: { tab: PanelTab; seq: number } | null;
   /** Flies to element `number` and opens its panel on `tab`. */
   showTab: (number: number, tab: PanelTab) => void;
+  /**
+   * The atom the open panel's Atom tab shows, or null on another tab or with the panel closed;
+   * the scene floats it over the figure (ADR 26).
+   */
+  atomView: AtomView | null;
+  setAtomView: (atomView: AtomView | null) => void;
   /** Atomic number of the last tile the character stood on, kept while it is off the table. */
   lastTile: number | null;
   /** True while the character is on the ground beside the table (ADR 0009), not on a tile. */
@@ -139,6 +155,8 @@ export const useAppStore = create<AppState>()((set) => ({
       panelClosed: false,
       panelTab: { tab, seq: (s.panelTab?.seq ?? 0) + 1 },
     })),
+  atomView: null,
+  setAtomView: (atomView) => set({ atomView }),
   lastTile: null,
   offTable: false,
   setOffTable: (offTable) => set({ offTable }),
