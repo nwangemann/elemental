@@ -298,6 +298,20 @@ export const HEROES: Readonly<Partial<Record<string, Theme>>> = {
     [10, 3, 0.15, 0.8, 0.05, 2.4, 0.045, '#ffe3d6'],
     '#ff5e3a',
   ),
+  Na: family(
+    'alkali',
+    'Sodium light: the yellow of a street lamp, fizzing.',
+    {
+      roughness: 0.35,
+      metalness: 0.3,
+      glow: 0.9,
+      glowColor: '#ffc400',
+      pulse: 0.6,
+    },
+    // The family's sparks, faster and yellow-white.
+    [16, 6, 1.8, 0.6, -3.5, 0.9, 0.045, '#fff6b0'],
+    '#ffe04a',
+  ),
 };
 
 /** An element's theme: its hero override if it has one, else its family's. */
