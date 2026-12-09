@@ -7,6 +7,7 @@
 - Silver is the third, which completes the copper, silver and gold column: it wakes bright and nearly white, with quick cool sparkles.
 - Mercury is the fourth: a darker steel tile whose bright sheen comes and goes like quicksilver, with heavy bright beads that hop and drop straight back.
 - Iron is the fifth, and it wakes as rust: a matte red-brown tile that sheds dark flakes.
+- Carbon is the sixth and the first that is not a metal. It shows both its famous forms: the tile wakes as dark graphite and gives off bright glints of diamond.
 
 ## 0.7.0 — 2026-12-08
 

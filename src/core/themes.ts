@@ -43,7 +43,8 @@ type Particles = [number, number, number, number, number, number, number, string
 
 /**
  * A family's theme, or with `wake` a hero's: an element of that family which wakes into its own
- * colour, and takes its glow, particles and accent from it unless they say otherwise.
+ * colour, and takes its glow, particles and accent from it unless they say otherwise (`accent`
+ * for a wake colour too dark to read on the panel).
  */
 function family(
   category: Category,
@@ -51,6 +52,7 @@ function family(
   awake: Awake,
   particles: Particles,
   wake: string = CATEGORY_COLORS[category],
+  accent: string = wake,
 ): Theme {
   const [burst, rate, speed, spread, pull, life, size, particleColor = wake] = particles;
   return {
@@ -58,7 +60,7 @@ function family(
     wake,
     awake: { ...awake, glowColor: awake.glowColor ?? wake },
     particles: { burst, rate, speed, spread, pull, life, size, color: particleColor },
-    accent: wake,
+    accent,
     accentInk: LABEL_COLOR,
     note,
   };
@@ -266,6 +268,21 @@ export const HEROES: Readonly<Partial<Record<string, Theme>>> = {
     // Flakes of rust shaken loose, settling low.
     [14, 2, 0.45, 0.9, -1.2, 1.3, 0.04, '#8a3d1c'],
     '#c96a41',
+  ),
+  C: family(
+    'nonmetal',
+    'Graphite, dark with a dull sheen, giving off glints of diamond.',
+    {
+      roughness: 0.5,
+      metalness: 0.55,
+      glow: 0,
+      pulse: 0,
+    },
+    // Diamond glints that hang and drift up.
+    [12, 3, 0.35, 0.7, 0.15, 1.6, 0.04, '#eafcff'],
+    '#72777f',
+    // Graphite is too dark for text on the panel: the accent is the diamond's.
+    '#d9f3ff',
   ),
 };
 
