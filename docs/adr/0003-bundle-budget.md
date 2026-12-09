@@ -10,10 +10,10 @@ This section is the current state; the decision and its amendments below are the
 | Gzipped JavaScript                             | Budget | Ceiling in `size:check` | Measured (2026-12-09) |
 | ---------------------------------------------- | ------ | ----------------------- | --------------------- |
 | Shell (the entry chunk and its static imports) | 100 KB | 76 KB                   | 73 KB                 |
-| All chunks together                            | 450 KB | 334 KB                  | 332.1 KB              |
+| All chunks together                            | 450 KB | 333 KB                  | 333.2 KB              |
 
 - The budgets are the limits that matter to a visitor and have not changed since the decision. The ceilings sit just above the measured sizes, so growth is noticed, and are raised only on purpose, with an amendment here.
-- `size:check` rounds to a whole kilobyte, so the total fails from 334.5 KB: the room left is for the sound follow-ups, and the ceiling comes back down to just above their measured size.
+- `size:check` rounds to a whole kilobyte, so the total fails from 333.5 KB: about 0.3 KB is left.
 - A feature larger than that starts with a trim or with an amendment that raises the total ceiling.
 
 ## Context
@@ -133,3 +133,5 @@ Built (2026-12-09): half-lives came to 0.66 KB, under the estimate: the two data
 ## Amendment (2026-12-09): room for the sound follow-ups
 
 The sounds ADR 22 left out (climbing, leaping, picking up and tossing atoms, a compound forming), a volume control and a hero's own chime voice ([ADR 22](0022-sound.md), amendment of 2026-12-09) are estimated at about 1.5 KB gzipped, most of it in the engine's lazy chunk, which a visitor who never switches sound on does not download. The total stood at 332.1 KB, 0.4 KB under the point where the check fails. The total ceiling goes from 332 to 334 KB while they are built, and is set again from the measured size when they are done. The shell ceiling (76 KB) and the budgets are unchanged.
+
+Built (2026-12-09): the follow-ups came to 1.1 KB, under the 1.5 KB estimate (332.1 to 333.2 KB exact); the engine's lazy chunk is 1.7 KB gzipped on its own. The total ceiling is set back to 333 KB, so the check fails from 333.5 KB.
