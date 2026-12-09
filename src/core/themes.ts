@@ -392,6 +392,20 @@ export const HEROES: Readonly<Partial<Record<string, Theme>>> = {
     [10, 4, 0.5, 0.3, 1.2, 1.2, 0.03, '#ffe6fb'],
     '#f07ae8',
   ),
+  He: family(
+    'noble-gas',
+    // A helium discharge tube: a pale peach light, steadier than its family's violet.
+    {
+      roughness: 0.2,
+      metalness: 0,
+      glow: 1.1,
+      glowColor: '#ff8a3d',
+      pulse: 0.08,
+    },
+    // Slow pale motes that drift up and keep going, like balloons let go.
+    [8, 2.5, 0.15, 0.6, 0.35, 2.4, 0.055, '#fff3dc'],
+    '#ffb37a',
+  ),
 };
 
 /** An element's theme: its hero override if it has one, else its family's. */

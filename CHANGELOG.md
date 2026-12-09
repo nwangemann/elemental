@@ -16,6 +16,7 @@
 - Silicon is the twelfth: a polished slate-blue wafer that sends quick mint bits straight up, like signals leaving a chip.
 - Oxygen is the thirteenth: the pale blue of liquid oxygen, breathing slowly, with pale bubbles that rise and keep rising.
 - Hydrogen is the fourteenth: it glows the pink-magenta of a hydrogen discharge lamp, and small pale wisps shoot straight up from it, as the lightest element should.
+- Helium is the fifteenth: the other noble gases glow violet, helium glows the soft peach of a helium lamp, and pale motes drift up from it and keep going, like balloons let go.
 
 ## 0.7.0 — 2026-12-08
 
