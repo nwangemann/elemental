@@ -170,6 +170,15 @@ function writeSurface(
   surface[at + 3] = Math.max(surface[at + 3]!, pulse);
 }
 
+/** Where the scene keeps the tiles' mesh for the showcase mesh to read (ADR 28). */
+export interface TilesHandle {
+  mesh: InstancedMesh | null;
+}
+
+function setHandle(handle: TilesHandle, mesh: InstancedMesh | null): void {
+  handle.mesh = mesh;
+}
+
 /** A procedural studio environment (three's `RoomEnvironment`), prefiltered for reflections. */
 function createStudioEnvironment(gl: WebGLRenderer): Texture {
   const pmrem = new PMREMGenerator(gl);
@@ -224,6 +233,7 @@ export function Tiles({
   era,
   suggest,
   shown,
+  handle,
 }: {
   activation: Activation;
   tint: TintEase;
@@ -233,6 +243,8 @@ export function Tiles({
   suggest: DimLayer;
   /** The dim as drawn, written here every time it changes and read by `Labels`. */
   shown: ShownDim;
+  /** Given the tiles' mesh while it is mounted, so the showcase mesh can copy a tile (ADR 28). */
+  handle: TilesHandle;
 }) {
   const mesh = useRef<InstancedMesh>(null);
   const dummy = useMemo(() => new Object3D(), []);
@@ -268,19 +280,9 @@ export function Tiles({
     if (!m) return;
     const dim = dimRef.current;
     if (takeDimLayer(dim.filter, suggest, dim.targets)) dim.moving = true;
-    const { glowScale, pulseSpeed, envIntensity, dimStrength, dimDuration, gasFade } = CONFIG.tiles;
+    const { dimDuration } = CONFIG.tiles;
     const reduced = prefersReducedMotion();
-    updateTileMaterial(
-      m.material as MeshStandardMaterial,
-      clock.elapsedTime,
-      glowScale,
-      pulseSpeed,
-      envIntensity,
-      dimStrength,
-      gasFade,
-      reduced ? 0 : CONFIG.tiles.ripple,
-      CONFIG.tiles.rippleSpeed,
-    );
+    updateTileMaterial(m.material as MeshStandardMaterial, clock.elapsedTime, reduced);
     const dimChanged = dim.moving;
     if (dim.moving) {
       const duration = reduced ? 0 : dimDuration;
@@ -329,7 +331,9 @@ export function Tiles({
     surface.needsUpdate = true;
     if (m.instanceColor) m.instanceColor.needsUpdate = true;
     m.computeBoundingSphere();
-  }, [activation, dummy, tint, phase, era, shown]);
+    setHandle(handle, m);
+    return () => setHandle(handle, null);
+  }, [activation, dummy, tint, phase, era, shown, handle]);
 
   // The height lens moves tiles after the bounds are computed; the table is always in view anyway.
   return (

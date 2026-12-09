@@ -1,4 +1,5 @@
-import { MeshStandardMaterial, type IUniform, type Texture } from 'three';
+import { MeshPhysicalMaterial, MeshStandardMaterial, type IUniform, type Texture } from 'three';
+import { CONFIG } from '../core/config.ts';
 
 /** Per-instance attribute names the tile shader reads. */
 export const SURFACE_ATTRIBUTE = 'aSurface';
@@ -14,6 +15,8 @@ export interface TileUniforms {
   uGasFade: IUniform<number>;
   uRipple: IUniform<number>;
   uRippleSpeed: IUniform<number>;
+  uDome: IUniform<number>;
+  uFacets: IUniform<number>;
 }
 
 /**
@@ -33,9 +36,17 @@ export interface TileUniforms {
  * `uGasFade` of their pixels, so they stay in the one opaque draw call with no sorting. Liquid
  * tiles (`aPhase` near 1) ripple: rings spreading from the centre of the top face, plus a slower
  * cross wave, tilt its normal by up to `uRipple` at `uRippleSpeed`. Shading only, no geometry, so
- * labels and footing are unchanged.
+ * labels and footing are unchanged. `uDome` and `uFacets` tilt the top's normal too, outward from
+ * the centre and by a fixed direction per cell of a triangle grid: relief for the showcase mesh,
+ * 0 on the tiles themselves.
+ *
+ * With `physical` the same patch goes on a `MeshPhysicalMaterial`, for the showcase mesh (ADR 28):
+ * fed a tile's instance values it draws that tile exactly, plus the clear coat and iridescence
+ * only a physical material has.
  */
-export function createTileMaterial(envMap: Texture | null): MeshStandardMaterial {
+export function createTileMaterial(envMap: Texture | null): MeshStandardMaterial;
+export function createTileMaterial(envMap: Texture | null, physical: true): MeshPhysicalMaterial;
+export function createTileMaterial(envMap: Texture | null, physical = false): MeshStandardMaterial {
   const uniforms: TileUniforms = {
     uTime: { value: 0 },
     uGlowScale: { value: 1 },
@@ -44,8 +55,10 @@ export function createTileMaterial(envMap: Texture | null): MeshStandardMaterial
     uGasFade: { value: 0 },
     uRipple: { value: 0 },
     uRippleSpeed: { value: 0 },
+    uDome: { value: 0 },
+    uFacets: { value: 0 },
   };
-  const material = new MeshStandardMaterial({ envMap });
+  const material = new (physical ? MeshPhysicalMaterial : MeshStandardMaterial)({ envMap });
   material.userData.uniforms = uniforms;
   material.customProgramCacheKey = () => 'elemental-tiles';
   material.onBeforeCompile = (shader) => {
@@ -91,6 +104,8 @@ uniform float uDimStrength;
 uniform float uGasFade;
 uniform float uRipple;
 uniform float uRippleSpeed;
+uniform float uDome;
+uniform float uFacets;
 varying vec4 vSurface;
 varying vec3 vGlowColor;
 varying float vDim;
@@ -117,19 +132,37 @@ float grey = dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722));
 diffuseColor.rgb = mix(diffuseColor.rgb, vec3(grey), dimmed) * (1.0 - 0.75 * dimmed);`,
       )
       // Liquid tiles ripple: tilt the top face's normal by the slope of rings from its centre and
-      // a slower cross wave. Shading only; the face stays flat.
+      // a slower cross wave. The showcase's dome tilts it outward, and its facets by a direction
+      // hashed from the cell of a skewed (triangle) grid. Shading only; the face stays flat.
       .replace(
         '#include <normal_fragment_maps>',
         `#include <normal_fragment_maps>
+vec2 tilt = vec2(0.0);
 float rippleK = clamp(1.0 - abs(vPhase - 1.0), 0.0, 1.0) * vRipple.z * uRipple;
 if (rippleK > 0.0) {
   vec2 d = vRipple.xy;
   float r = max(length(d), 1e-3);
-  vec2 slope = cos(r * 22.0 - uTime * uRippleSpeed) * d / r;
-  slope += 0.5 * cos(dot(d, vec2(15.0, 8.0)) + uTime * uRippleSpeed * 0.6) * vec2(0.88, 0.47);
-  vec3 rippleN = normalize(vec3(-slope.x * rippleK, 1.0, -slope.y * rippleK));
-  normal = normalize((viewMatrix * vec4(rippleN, 0.0)).xyz);
+  tilt = cos(r * 22.0 - uTime * uRippleSpeed) * d / r;
+  tilt += 0.5 * cos(dot(d, vec2(15.0, 8.0)) + uTime * uRippleSpeed * 0.6) * vec2(0.88, 0.47);
+  tilt *= rippleK;
+}
+if (vRipple.z * (uDome + uFacets) > 0.0) {
+  vec2 s = vec2(vRipple.x + vRipple.y * 0.577, vRipple.y * 1.155) * 3.0;
+  vec2 f = fract(s);
+  float a = fract(sin(dot(floor(s), vec2(7.0, 113.0)) + step(1.0, f.x + f.y) * 31.0) * 43758.5) * 6.283;
+  tilt += vRipple.xy * uDome + vec2(cos(a), sin(a)) * uFacets;
+}
+if (tilt != vec2(0.0)) {
+  vec3 tilted = normalize(vec3(-tilt.x, 1.0, -tilt.y));
+  normal = normalize((viewMatrix * vec4(tilted, 0.0)).xyz);
 }`,
+      )
+      // The clear coat (physical material only) follows the relief, so a wet or cut top shows in it.
+      .replace(
+        '#include <clearcoat_normal_fragment_maps>',
+        `#ifdef USE_CLEARCOAT
+clearcoatNormal = normal;
+#endif`,
       )
       // Reflections only: the environment's diffuse light would wash out the family colours.
       .replace(
@@ -148,25 +181,31 @@ totalEmissiveRadiance = vGlowColor * vSurface.z * uGlowScale * breath * (1.0 - d
   return material;
 }
 
-/** Per-frame values for the tile material: time for the pulse, and the live tuning values. */
+/**
+ * Per-frame values for a tile material: time for the pulse and the ripple, and the live tuning
+ * values from `CONFIG.tiles`. With `reduced` (reduced motion) nothing ripples.
+ */
 export function updateTileMaterial(
   material: MeshStandardMaterial,
   time: number,
-  glowScale: number,
-  pulseSpeed: number,
-  envIntensity: number,
-  dimStrength: number,
-  gasFade: number,
-  ripple: number,
-  rippleSpeed: number,
+  reduced: boolean,
 ): void {
+  const { glowScale, pulseSpeed, envIntensity, dimStrength, gasFade, ripple, rippleSpeed } =
+    CONFIG.tiles;
   const uniforms = material.userData.uniforms as TileUniforms;
   uniforms.uDimStrength.value = dimStrength;
   uniforms.uGasFade.value = gasFade;
-  uniforms.uRipple.value = ripple;
+  uniforms.uRipple.value = reduced ? 0 : ripple;
   uniforms.uRippleSpeed.value = rippleSpeed;
   uniforms.uTime.value = time;
   uniforms.uGlowScale.value = glowScale;
   uniforms.uPulseSpeed.value = pulseSpeed;
   material.envMapIntensity = envIntensity;
+}
+
+/** The showcase's relief (ADR 28): how far the top is shaded as a dome and as cut facets. */
+export function setTileRelief(material: MeshStandardMaterial, dome: number, facets: number): void {
+  const uniforms = material.userData.uniforms as TileUniforms;
+  uniforms.uDome.value = dome;
+  uniforms.uFacets.value = facets;
 }

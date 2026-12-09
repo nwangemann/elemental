@@ -11,7 +11,15 @@ import {
 } from './showcase.ts';
 import { HEROES, themeFor, THEMES, type Showcase } from './themes.ts';
 
-const LIQUID: Showcase = { coat: 1, coatRoughness: 0, iridescence: 0, film: 400, liquid: 1 };
+const LIQUID: Showcase = {
+  dome: 0,
+  facets: 0,
+  liquid: 1,
+  coat: 1,
+  coatRoughness: 0,
+  iridescence: 0,
+  film: 400,
+};
 
 describe('placeShowcase', () => {
   it('is nowhere while no tile is more than half awake', () => {
@@ -88,7 +96,14 @@ describe('showcase entries', () => {
   it('are in range', () => {
     expect(entries.length).toBeGreaterThan(0);
     for (const [name, show] of entries) {
-      for (const key of ['coat', 'coatRoughness', 'iridescence', 'liquid'] as const) {
+      for (const key of [
+        'dome',
+        'facets',
+        'liquid',
+        'coat',
+        'coatRoughness',
+        'iridescence',
+      ] as const) {
         expect(show[key], `${name} ${key}`).toBeGreaterThanOrEqual(0);
         expect(show[key], `${name} ${key}`).toBeLessThanOrEqual(1);
       }
@@ -96,14 +111,15 @@ describe('showcase entries', () => {
         expect(show.film, `${name} film`).toBeGreaterThanOrEqual(100);
         expect(show.film, `${name} film`).toBeLessThanOrEqual(1200);
       }
-      expect(show.coat + show.iridescence + show.liquid, `${name} shows something`).toBeGreaterThan(
-        0,
-      );
+      expect(
+        show.dome + show.facets + show.liquid + show.coat + show.iridescence,
+        `${name} shows something`,
+      ).toBeGreaterThan(0);
     }
   });
 
   it('reach the elements through themeFor: gold has one, iron does not', () => {
-    expect(of('Au')?.coat).toBeGreaterThan(0);
+    expect(of('Au')?.dome).toBeGreaterThan(0);
     expect(of('Hg')?.liquid).toBeGreaterThan(0);
     expect(of('Ce')?.iridescence).toBeGreaterThan(0);
     expect(of('Fe')).toBeUndefined();

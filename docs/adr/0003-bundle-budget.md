@@ -10,10 +10,10 @@ This section is the current state; the decision and its amendments below are the
 | Gzipped JavaScript                             | Budget | Ceiling in `size:check` | Measured (2026-12-09) |
 | ---------------------------------------------- | ------ | ----------------------- | --------------------- |
 | Shell (the entry chunk and its static imports) | 100 KB | 76 KB                   | 73 KB                 |
-| All chunks together                            | 450 KB | 331 KB                  | 327.4 KB              |
+| All chunks together                            | 450 KB | 331 KB                  | 330.3 KB              |
 
 - The budgets are the limits that matter to a visitor and have not changed since the decision. The ceilings sit just above the measured sizes, so growth is noticed, and are raised only on purpose, with an amendment here.
-- `size:check` rounds to a whole kilobyte, so the total fails from 331.5 KB. The ceiling is raised for the showcase mesh while it is built ([ADR 28](0028-showcase-mesh.md)) and is set again from the measured size when it is done.
+- `size:check` rounds to a whole kilobyte, so the total fails from 331.5 KB: about 1.2 KB is left.
 - A feature larger than that starts with a trim or with an amendment that raises the total ceiling.
 
 ## Context
@@ -122,4 +122,4 @@ Also measured, and not done: another minifier (0.4 KB at best) and an `esnext` b
 
 ## Amendment (2026-12-09): room for the showcase mesh
 
-The showcase mesh ([ADR 28](0028-showcase-mesh.md)) needs three's physical material and two shader chunks the trim had taken out, more than the 1.1 KB that was free. The total ceiling goes from 328 to 331 KB while it is built, and comes down to just above the measured size when it is done.
+The showcase mesh ([ADR 28](0028-showcase-mesh.md)) needs three's physical material and two shader chunks the trim had taken out, more than the 1.1 KB that was free. The total ceiling goes from 328 to 331 KB while it is built, and comes down to just above the measured size when it is done. Built, it came to 2.9 KB (330.3 KB in all): the physical material's class, the two shader chunks, the mesh and its placing, and the entries on the themes. The ceiling stays at 331 KB.

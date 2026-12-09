@@ -449,6 +449,29 @@ test('the atom tab floats the atom over the figure, and another tab takes it awa
   await expect.poll(calls, { timeout: slow(10_000) }).toBeLessThanOrEqual(before + 1);
 });
 
+test('the showcase mesh draws over a tile that has a showcase, and not over one without', async ({
+  page,
+}) => {
+  // Gold names a showcase (ADR 28) and iron, as rust, does not. A family particle in the air is
+  // one draw call more or less on either, so compare the most each tile reaches over a while.
+  const most = async (symbol: string, name: string) => {
+    await page.goto(`/?perf#/${symbol}`);
+    await expect(page.getByRole('complementary', { name })).toBeVisible({
+      timeout: slow(15_000),
+    });
+    await page.waitForTimeout(slow(1_500));
+    let max = 0;
+    for (let i = 0; i < 30; i++) {
+      max = Math.max(max, Number(await page.locator('[data-calls]').getAttribute('data-calls')));
+      await page.waitForTimeout(slow(100));
+    }
+    return max;
+  };
+  const iron = await most('Fe', 'Iron');
+  const gold = await most('Au', 'Gold');
+  expect(gold).toBe(iron + 1);
+});
+
 test('C picks up atoms into the Combine tray, which steps, clears and closes', async ({ page }) => {
   await page.goto('/');
   const status = page.locator('[data-tile]');

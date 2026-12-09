@@ -36,7 +36,8 @@ import { ReturnHandler } from './ReturnHandler.tsx';
 import { TileActivator } from './TileActivator.tsx';
 import { TileRings } from './TileRings.tsx';
 import { TileStepper } from './TileStepper.tsx';
-import { Tiles } from './Tiles.tsx';
+import { Showcase } from './Showcase.tsx';
+import { Tiles, type TilesHandle } from './Tiles.tsx';
 import { Particles, type ParticleFlag } from './Particles.tsx';
 import { useConfigVersion } from './useConfigVersion.ts';
 import { useKeyboardInput } from './useKeyboardInput.ts';
@@ -86,6 +87,7 @@ export function Scene({ onPerf }: { onPerf?: (report: Readonly<PerfReport>) => v
   const leap = useMemo(() => createLeap(), []);
   const suggest = useMemo(() => createDimLayer(TILES.length), []);
   const shownDim = useMemo(() => createShownDim(TILES.length), []);
+  const tilesHandle = useMemo<TilesHandle>(() => ({ mesh: null }), []);
   const orbs = useMemo(
     () => createOrbFollow(controller.x, ledge.y, controller.z, controller.heading),
     [controller, ledge],
@@ -144,7 +146,10 @@ export function Scene({ onPerf }: { onPerf?: (report: Readonly<PerfReport>) => v
           era={era}
           suggest={suggest}
           shown={shownDim}
+          handle={tilesHandle}
         />
+        {/* After `Tiles`: it copies the tile underfoot from the buffers `Tiles` wrote this frame. */}
+        <Showcase key={`showcase-${version}`} activation={activation} tiles={tilesHandle} />
         <TileRings key={`rings-${version}`} activation={activation} />
         <Particles key={`particles-${version}`} activation={activation} flag={particles} />
         <Labels key={`labels-${version}`} activation={activation} dim={shownDim} />
