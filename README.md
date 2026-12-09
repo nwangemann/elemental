@@ -51,7 +51,16 @@ Everything the scene shows is also available as text: a status line tells screen
 - Vite 8, TypeScript 7 (strict), oxlint, Prettier
 - Vitest for unit tests, Playwright for the browser tests (feature walkthroughs and an accessibility audit) and performance runs
 
-Element data comes from free public sources (PubChem, Wikidata, the IAEA's nuclide data), fetched at build time; see [docs/data-sources.md](docs/data-sources.md).
+## Data
+
+| Source                                                                                    | What the app uses it for                                            | Terms                                                                                                                      |
+| ----------------------------------------------------------------------------------------- | ------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| [PubChem](https://pubchem.ncbi.nlm.nih.gov/) (NIH)                                        | Element properties; compound formulas and 3D shapes in combine mode | US government work, public domain                                                                                          |
+| [Wikidata](https://www.wikidata.org/)                                                     | Discoverers, and what each element is named after                   | CC0                                                                                                                        |
+| [IAEA Live Chart of Nuclides](https://www-nds.iaea.org/relnsd/vcharthtml/VChartHTML.html) | Half-lives of the elements with no stable isotope                   | [IAEA terms of use](https://www.iaea.org/about/terms-of-use): free reuse with the IAEA credited and no endorsement implied |
+| [Crystallography Open Database](https://www.crystallography.net/)                         | Crystal structures of the salts and minerals in combine mode        | CC0                                                                                                                        |
+
+All of it is fetched at build time and committed; the app makes no requests to these sources while it runs. Fields and versions are in [docs/data-sources.md](docs/data-sources.md), credits in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 ## Run it
 
