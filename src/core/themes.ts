@@ -33,8 +33,6 @@ export interface Theme {
   /** Interface accent (headings, rules, the symbol) and the ink for text on an accent fill. */
   accent: string;
   accentInk: string;
-  /** What the awake surface is meant to suggest, for docs and the tuning panel. */
-  note: string;
 }
 
 type Awake = Omit<TileSurface, 'glowColor'> & { glowColor?: string };
@@ -48,7 +46,6 @@ type Particles = [number, number, number, number, number, number, number, string
  */
 function family(
   category: Category,
-  note: string,
   awake: Awake,
   particles: Particles,
   wake: string = CATEGORY_COLORS[category],
@@ -62,7 +59,6 @@ function family(
     particles: { burst, rate, speed, spread, pull, life, size, color: particleColor },
     accent,
     accentInk: LABEL_COLOR,
-    note,
   };
 }
 
@@ -70,7 +66,7 @@ function family(
 export const THEMES: Readonly<Record<Category, Theme>> = {
   alkali: family(
     'alkali',
-    'Reactive soft metal with a warm, restless fizz.',
+    // Reactive soft metal with a warm, restless fizz.
     {
       roughness: 0.35,
       metalness: 0.55,
@@ -83,7 +79,7 @@ export const THEMES: Readonly<Record<Category, Theme>> = {
   ),
   'alkaline-earth': family(
     'alkaline-earth',
-    'Chalky mineral: matte and pale.',
+    // Chalky mineral: matte and pale.
     {
       roughness: 0.95,
       metalness: 0,
@@ -95,7 +91,7 @@ export const THEMES: Readonly<Record<Category, Theme>> = {
   ),
   transition: family(
     'transition',
-    'Brushed metal that catches the light.',
+    // Brushed metal that catches the light.
     {
       roughness: 0.28,
       metalness: 1,
@@ -107,7 +103,7 @@ export const THEMES: Readonly<Record<Category, Theme>> = {
   ),
   'post-transition': family(
     'post-transition',
-    'Soft, duller metal.',
+    // Soft, duller metal.
     {
       roughness: 0.45,
       metalness: 0.8,
@@ -119,7 +115,7 @@ export const THEMES: Readonly<Record<Category, Theme>> = {
   ),
   metalloid: family(
     'metalloid',
-    'Glassy crystal with sharp highlights.',
+    // Glassy crystal with sharp highlights.
     {
       roughness: 0.08,
       metalness: 0.35,
@@ -131,7 +127,7 @@ export const THEMES: Readonly<Record<Category, Theme>> = {
   ),
   nonmetal: family(
     'nonmetal',
-    'Organic and airy, a soft living glow.',
+    // Organic and airy, a soft living glow.
     {
       roughness: 0.75,
       metalness: 0,
@@ -143,7 +139,7 @@ export const THEMES: Readonly<Record<Category, Theme>> = {
   ),
   halogen: family(
     'halogen',
-    'Coloured vapour hanging over the tile.',
+    // Coloured vapour hanging over the tile.
     {
       roughness: 0.5,
       metalness: 0,
@@ -155,7 +151,7 @@ export const THEMES: Readonly<Record<Category, Theme>> = {
   ),
   'noble-gas': family(
     'noble-gas',
-    'A neon tube switched on.',
+    // A neon tube switched on.
     {
       roughness: 0.2,
       metalness: 0,
@@ -168,7 +164,7 @@ export const THEMES: Readonly<Record<Category, Theme>> = {
   ),
   lanthanide: family(
     'lanthanide',
-    'Rare-earth metal with a pink sheen.',
+    // Rare-earth metal with a pink sheen.
     {
       roughness: 0.22,
       metalness: 0.75,
@@ -181,7 +177,7 @@ export const THEMES: Readonly<Record<Category, Theme>> = {
   ),
   actinide: family(
     'actinide',
-    'Radioactive: a slow, pulsing green glow.',
+    // Radioactive: a slow, pulsing green glow.
     {
       roughness: 0.4,
       metalness: 0.6,
@@ -205,7 +201,7 @@ export function themeOf(category: Category): Theme {
 export const HEROES: Readonly<Partial<Record<string, Theme>>> = {
   Au: family(
     'transition',
-    'Polished gold, warm and bright.',
+    // Polished gold, warm and bright.
     {
       roughness: 0.16,
       metalness: 1,
@@ -218,7 +214,7 @@ export const HEROES: Readonly<Partial<Record<string, Theme>>> = {
   ),
   Cu: family(
     'transition',
-    'Polished copper, warm and red.',
+    // Polished copper, warm and red.
     {
       roughness: 0.2,
       metalness: 1,
@@ -231,7 +227,7 @@ export const HEROES: Readonly<Partial<Record<string, Theme>>> = {
   ),
   Ag: family(
     'transition',
-    'Polished silver, bright and cool.',
+    // Polished silver, bright and cool.
     {
       roughness: 0.1,
       metalness: 1,
@@ -244,7 +240,7 @@ export const HEROES: Readonly<Partial<Record<string, Theme>>> = {
   ),
   Hg: family(
     'transition',
-    'Quicksilver: a liquid mirror with a slow shimmer.',
+    // Quicksilver: a liquid mirror with a slow shimmer.
     {
       roughness: 0.02,
       metalness: 1,
@@ -258,7 +254,7 @@ export const HEROES: Readonly<Partial<Record<string, Theme>>> = {
   ),
   Fe: family(
     'transition',
-    'Rusted iron: matte, rough and red-brown.',
+    // Rusted iron: matte, rough and red-brown.
     {
       roughness: 0.9,
       metalness: 0.25,
@@ -271,7 +267,7 @@ export const HEROES: Readonly<Partial<Record<string, Theme>>> = {
   ),
   C: family(
     'nonmetal',
-    'Graphite, dark with a dull sheen, giving off glints of diamond.',
+    // Graphite, dark with a dull sheen, giving off glints of diamond.
     {
       roughness: 0.5,
       metalness: 0.55,
@@ -286,7 +282,7 @@ export const HEROES: Readonly<Partial<Record<string, Theme>>> = {
   ),
   Ne: family(
     'noble-gas',
-    'A neon sign, in the red-orange neon really glows.',
+    // A neon sign, in the red-orange neon really glows.
     {
       roughness: 0.2,
       metalness: 0,
@@ -300,7 +296,7 @@ export const HEROES: Readonly<Partial<Record<string, Theme>>> = {
   ),
   Na: family(
     'alkali',
-    'Sodium light: the yellow of a street lamp, fizzing.',
+    // Sodium light: the yellow of a street lamp, fizzing.
     {
       roughness: 0.35,
       metalness: 0.3,
@@ -314,7 +310,7 @@ export const HEROES: Readonly<Partial<Record<string, Theme>>> = {
   ),
   U: family(
     'actinide',
-    'Uranium glass: the whole tile lit yellow-green from within.',
+    // Uranium glass: the whole tile lit yellow-green from within.
     {
       roughness: 0.15,
       metalness: 0.1,
@@ -328,7 +324,7 @@ export const HEROES: Readonly<Partial<Record<string, Theme>>> = {
   ),
   Pt: family(
     'transition',
-    'Platinum: a warm, pale, satin metal that does not show off.',
+    // Platinum: a warm, pale, satin metal that does not show off.
     {
       roughness: 0.3,
       metalness: 1,
@@ -341,7 +337,7 @@ export const HEROES: Readonly<Partial<Record<string, Theme>>> = {
   ),
   Cl: family(
     'halogen',
-    'Chlorine gas: a pale yellow-green haze.',
+    // Chlorine gas: a pale yellow-green haze.
     {
       roughness: 0.5,
       metalness: 0,
@@ -354,7 +350,7 @@ export const HEROES: Readonly<Partial<Record<string, Theme>>> = {
   ),
   Si: family(
     'metalloid',
-    'A polished silicon wafer: a blue-grey mirror, alive with signals.',
+    // A polished silicon wafer: a blue-grey mirror, alive with signals.
     {
       roughness: 0.05,
       metalness: 0.9,

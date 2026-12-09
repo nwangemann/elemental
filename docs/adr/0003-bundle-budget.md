@@ -92,3 +92,7 @@ Built (2026-12-08): particles came to 1.25 KB, as estimated. The total is 331.3 
 Hero overrides ([ADR 25](0025-hero-overrides.md)) are data on the themes: about 0.2 KB gzipped for the merge and its readers, and about 0.1 KB for each hero, of which some fifteen are planned, one at a time. The total stands at 331.3 KB against the 331 KB ceiling, with no cheap trim left on the list. The total ceiling rises to 332 KB for the series, so each hero does not need its own amendment. The shell ceiling (76 KB) and the 450 KB budget are unchanged.
 
 Built (2026-12-08): the merge and gold, the first hero, came to 0.12 KB together. The total is 331.4 KB and the shell 73 KB. The ceiling stays at 332 KB for the heroes to come: the check fails from 332.5 KB, so about 1 KB is left.
+
+## Amendment (2026-12-08): theme notes leave the bundle
+
+Twelve heroes in, the total had reached 332.1 KB. Each theme carried a `note`, a sentence on what its surface is meant to suggest, which nothing read at run time: 22 strings shipped for the benefit of whoever reads the source. They are now comments beside each entry, and `Theme` has no `note` field. 0.55 KB: the total is 331.5 KB, and the 332 KB ceiling stands with room for the heroes still planned.

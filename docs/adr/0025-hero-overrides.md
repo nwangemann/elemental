@@ -9,7 +9,7 @@ Family themes ([ADR 6](0006-family-themes.md)) give every element a look, and fa
 
 ## Decision
 
-- **A hero is a partial theme keyed by symbol**, in `core/themes.ts` beside the families (`HEROES`). It names only what differs: the colour the tile wakes into, the awake surface, the particle preset, the interface accent and a note. `themeFor(element)` merges it over the element's family theme; an element without an entry gets its family theme itself.
+- **A hero is a partial theme keyed by symbol**, in `core/themes.ts` beside the families (`HEROES`). It names only what differs: the colour the tile wakes into, the awake surface, the particle preset, the interface accent. `themeFor(element)` merges it over the element's family theme; an element without an entry gets its family theme itself.
 - **At rest a hero looks like its family.** The resting colour stays the family colour, so the table remains a faithful family key and the legend needs no new entry. The hero shows as the tile wakes under the figure: the colour blends from the family's to the hero's, on the same path that already returns a lens-tinted tile to its theme.
 - **Everything reads the merged theme.** The tile's surface and glow colour, the particles and the panel's accent all come from `themeFor`, so the panel turns gold with the tile. The explorer's list keeps the family accent, since it is a key like the table.
 - **Heroes are added one at a time**, each tuned by eye. Gold is the first.
