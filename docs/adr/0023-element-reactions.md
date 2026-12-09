@@ -37,3 +37,7 @@ Reactions are rules over the committed element data, computed in `src/core/react
 - Frame work is unchanged (0.3 ms median); a reaction draws nothing new.
 - Tests cover the rules, the timing and that the sounds are created (exactly nine ticks and one thump on uranium, none on iron). The figure was watched frame by frame in a headless browser; whether the reactions feel right, and how they sound, has not been judged by a person.
 - How the reactions feel (heights, timings, how often a tick comes) is judged by eye and ear and tuned through `?tune`.
+
+## Amendment (2026-12-09): the tick follows the half-life
+
+The element data now carries the half-life of each unstable element's longest-lived isotope ([ADR 29](0029-half-lives.md)), so the tick has something honest to scale by. Its strength runs from 0 at the longest half-life (bismuth) to 1 at the shortest (oganesson), evenly in the logarithm. A burst has `tickCount` ticks (nine) in the middle of that scale and `tickSpread` moves the count with the strength: six on thorium, seven on uranium, nine on radium, twelve on radon, sixteen on oganesson. Every burst lasts about three seconds, so more ticks also fall closer together. The rule on the atomic number is gone; the same 37 elements tick, and bismuth, at the quiet end of the scale, still does not. The browser test now counts seven ticks on uranium.

@@ -231,8 +231,14 @@ export const CONFIG_DEFAULTS = {
     stompHeight: 0.07,
     stompTime: 0.2,
     stompWeight: 1.5,
-    /** Ticks: how many, the first gap, s, how much each gap grows, and the shiver per tick. */
+    /**
+     * Ticks, for a half-life in the middle of the scale: how many, the first gap, s, how much
+     * each gap grows, and the shiver per tick. `tickSpread` is how far the count moves with the
+     * half-life (0: every burst alike; 1.5: a quarter of the count at the longest, 1.75 times
+     * at the shortest).
+     */
     tickCount: 9,
+    tickSpread: 1.5,
     tickGap: 0.07,
     tickGrow: 1.35,
     tickShiver: 0.05,
@@ -466,6 +472,7 @@ export const CONFIG_RANGES: { [G in ConfigGroup]: { [K in keyof Config[G]]: Rang
     stompTime: { min: 0.05, max: 0.6, step: 0.01 },
     stompWeight: { min: 0, max: 4, step: 0.1 },
     tickCount: { min: 0, max: 30, step: 1 },
+    tickSpread: { min: 0, max: 2, step: 0.05 },
     tickGap: { min: 0.02, max: 0.5, step: 0.01 },
     tickGrow: { min: 1, max: 2, step: 0.05 },
     tickShiver: { min: 0, max: 0.15, step: 0.005 },

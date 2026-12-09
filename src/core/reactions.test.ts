@@ -12,6 +12,7 @@ import {
   reactionAt,
   reactionOf,
   stepReact,
+  tickBurst,
   tickGap,
 } from './reactions.ts';
 
@@ -56,14 +57,39 @@ describe('reactionOf', () => {
     const ticking = symbols((r) => r.tick);
     expect(ticking.slice(0, 4)).toEqual(['Tc', 'Pm', 'Po', 'At']);
     expect(ticking).toHaveLength(2 + 118 - 83);
-    expect(of('Bi').tick).toBe(0);
     expect(of('Pb').tick).toBe(0);
-    expect(of('U').tick).toBe(1);
     expect(of('U').stomp).toBeGreaterThan(0);
   });
 
+  it('ticks harder the shorter the half-life, from bismuth (none) to oganesson', () => {
+    expect(of('Bi').tick).toBe(0);
+    expect(of('Og').tick).toBe(1);
+    for (const [slow, quick] of [
+      ['Th', 'U'],
+      ['U', 'Pu'],
+      ['Pu', 'Ra'],
+      ['Ra', 'Rn'],
+      ['Rn', 'Fr'],
+      ['Fr', 'Fl'],
+      ['Fl', 'Og'],
+    ])
+      expect(of(quick!).tick).toBeGreaterThan(of(slow!).tick);
+    expect(of('U').tick).toBeCloseTo(0.32, 2);
+  });
+
+  it('sizes the burst by the tick level', () => {
+    expect(tickBurst(of('Bi').tick, P)).toBe(0);
+    expect(tickBurst(0.5, P)).toBe(P.tickCount);
+    expect(tickBurst(of('U').tick, P)).toBe(7);
+    expect(tickBurst(of('Ra').tick, P)).toBe(9);
+    expect(tickBurst(of('Og').tick, P)).toBe(16);
+    for (const e of ELEMENTS.filter((x) => x.halfLife !== null && x.number !== 83))
+      expect(tickBurst(reactionAt(e.number).tick, P)).toBeGreaterThanOrEqual(6);
+    expect(tickBurst(1, { ...P, tickSpread: 0 })).toBe(P.tickCount);
+  });
+
   it('gives nothing to an element with no measured density, or to the ground', () => {
-    expect(reactionOf({ number: 30, density: null, standardState: 'gas' })).toEqual({
+    expect(reactionOf({ density: null, standardState: 'gas', halfLife: null })).toEqual({
       float: 0,
       stomp: 0,
       tick: 0,
@@ -159,28 +185,39 @@ describe('stepReact', () => {
     const { log, ledge } = arrive(number('U'), { motion: false });
     expect(log.began).toBe(0);
     expect(log.peak).toBeCloseTo(TOP);
-    expect(log.ticks).toHaveLength(P.tickCount);
+    expect(log.ticks).toHaveLength(7);
     expect(ledge.squash).toBe(0);
   });
 
   it('ticks a burst that thins out and ends', () => {
     const { log, react } = arrive(number('Tc'));
-    expect(log.ticks).toHaveLength(P.tickCount);
+    expect(log.ticks).toHaveLength(tickBurst(of('Tc').tick, P));
     expect(react.ticks).toBe(0);
     const gaps = log.ticks.slice(1).map((t, i) => t - log.ticks[i]!);
     expect(gaps.at(-1)!).toBeGreaterThan(3 * gaps[0]!);
     expect(log.ticks.at(-1)!).toBeLessThan(5);
-    for (let k = 0; k < P.tickCount; k++) expect(tickGap(k, 43, P)).toBeGreaterThan(0.03);
+    for (let k = 0; k < 8; k++) expect(tickGap(k, 43, 8, P)).toBeGreaterThan(0.03);
+  });
+
+  it("packs a short half-life's many ticks into about the same time", () => {
+    const slow = arrive(number('Th'), { seconds: 8 }).log.ticks;
+    const quick = arrive(number('Og'), { seconds: 8 }).log.ticks;
+    expect(slow).toHaveLength(6);
+    expect(quick).toHaveLength(16);
+    expect(quick.at(-1)!).toBeLessThan(5);
+    expect(quick.at(-1)! / slow.at(-1)!).toBeGreaterThan(0.6);
+    expect(quick.at(-1)! / slow.at(-1)!).toBeLessThan(1.6);
+    for (let k = 0; k < 16; k++) expect(tickGap(k, 118, 16, P)).toBeGreaterThan(0.02);
   });
 
   it('stops ticking when the figure leaves', () => {
     const ledge = createLedge(TOP, number('U'));
     const react = createReact(number('Np'));
     stepReact(react, ledge, false, false, DT, P);
-    expect(react.ticks).toBe(P.tickCount);
+    expect(react.ticks).toBe(7);
     stepLedge(ledge, number('Pa'), TOP, DT, C);
     stepReact(react, ledge, false, false, DT, P);
-    expect(react.ticks).toBe(P.tickCount);
+    expect(react.ticks).toBe(tickBurst(of('Pa').tick, P));
     const fe = createLedge(TOP, number('Fe'));
     stepReact(react, fe, false, false, DT, P);
     expect(react.ticks).toBe(0);

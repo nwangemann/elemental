@@ -62,7 +62,7 @@ The body and crust figures were read from the Wikipedia tables, which cite the b
 Element reactions ([ADR 23](adr/0023-element-reactions.md)) add no data; they read `density`, `standardState` and `halfLife` from the element data above and use two reference values, both in `src/core/reactions.ts`:
 
 - **Density of air: 0.001292 g/cm³.** Dry air at 0 °C and 1 atm, the conditions PubChem's gas densities are given at, worked out from the ideal gas law with a mean molar mass of 28.96 g/mol. A gas below it floats: hydrogen, helium, neon, and nitrogen by a hair.
-- **No stable isotope: atomic number 43, 61, or 84 and above.** Technetium, promethium, and polonium onward have no stable isotope; this is textbook knowledge and no page was fetched for it. Bismuth-209 does decay, with a half-life near 2 × 10¹⁹ years, and is counted as stable here, as it is in everyday use.
+- **No stable isotope** is no longer a rule on the atomic number: a tile ticks by its `halfLife` (above), on a scale from the longest in the data to the shortest. Bismuth-209, the longest at about 2 × 10¹⁹ years, sits at the quiet end and does not tick.
 
 "Denser than lead" compares against lead's own density in the element data, so it needs no outside value.
 

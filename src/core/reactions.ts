@@ -7,7 +7,8 @@ import { standingOn, startHopInPlace, type LedgeState } from './ledge.ts';
  *
  * - **Float:** a gas lighter than air. Walking onto it, the figure drifts up in a slow hop.
  * - **Stomp:** denser than lead. Walking onto it, the figure does a quick hop that lands heavy.
- * - **Tick:** no stable isotope. A burst of ticks that thins out, each a tiny shiver.
+ * - **Tick:** no stable isotope. A burst of ticks that thins out, each a tiny shiver; the shorter
+ *   the half-life, the more ticks and the closer together (ADR 29).
  *
  * Arriving by a landing (a hop from the ground, a leap, a drop) plays no extra hop; every landing
  * on a tile is lighter or heavier by `landingWeight` instead. Pure and allocation-free per frame.
@@ -28,18 +29,26 @@ export interface Reaction {
   tick: number;
 }
 
-type Reacting = Pick<Element, 'number' | 'density' | 'standardState'>;
+type Reacting = Pick<Element, 'density' | 'standardState' | 'halfLife'>;
 
 const LEAD = ELEMENTS[81]!.density!;
 const DENSEST = Math.max(...ELEMENTS.map((e) => e.density ?? 0));
 
-/** An element's reactions: float by buoyancy in air, stomp from lead (0) to the densest (1). */
+// The half-lives span thirty orders of magnitude, so the tick's scale is their logarithm.
+const HALF_LIVES = ELEMENTS.flatMap((e) => (e.halfLife === null ? [] : Math.log(e.halfLife)));
+const LONGEST = Math.max(...HALF_LIVES);
+const SHORTEST = Math.min(...HALF_LIVES);
+
+/**
+ * An element's reactions: float by buoyancy in air, stomp from lead (0) to the densest (1), tick
+ * from the longest half-life in the table (0) to the shortest (1).
+ */
 export function reactionOf(e: Reacting): Reaction {
   const d = e.density;
   return {
     float: d !== null && e.standardState === 'gas' && d < AIR_DENSITY ? 1 - d / AIR_DENSITY : 0,
     stomp: d !== null && d > LEAD ? (d - LEAD) / (DENSEST - LEAD) : 0,
-    tick: e.number === 43 || e.number === 61 || e.number >= 84 ? 1 : 0,
+    tick: e.halfLife === null ? 0 : (LONGEST - Math.log(e.halfLife)) / (LONGEST - SHORTEST),
   };
 }
 
@@ -60,8 +69,12 @@ export interface ReactionParams {
   stompHeight: number;
   stompTime: number;
   stompWeight: number;
-  /** Ticks in a burst, the first gap, s, the growth of each gap, and the squash of a shiver. */
+  /**
+   * Ticks in a burst at a middling half-life, how far the count moves with the half-life, the
+   * first gap, s, the growth of each gap, and the squash of a shiver.
+   */
   tickCount: number;
+  tickSpread: number;
   tickGap: number;
   tickGrow: number;
   tickShiver: number;
@@ -80,7 +93,8 @@ export const REACT_TICK = 3;
 export interface ReactState {
   /** The tile last arrived on, or `GROUND`. */
   on: number;
-  /** Ticks still to come in the burst, and seconds until the next. */
+  /** Ticks in this tile's burst, how many are still to come, and seconds until the next. */
+  burst: number;
   ticks: number;
   wait: number;
   /** What this frame brought: a hop that began (`REACT_FLOAT`, `REACT_STOMP`, else 0) … */
@@ -92,13 +106,25 @@ export interface ReactState {
 }
 
 export function createReact(on: number): ReactState {
-  return { on, ticks: 0, wait: 0, began: 0, strength: 0, weight: 0, ticked: false };
+  return { on, burst: 0, ticks: 0, wait: 0, began: 0, strength: 0, weight: 0, ticked: false };
 }
 
-/** The gap before tick `k` (0 first) of a burst on `tile`: growing, and uneven like a counter. */
-export function tickGap(k: number, tile: number, p: ReactionParams): number {
+/**
+ * How many ticks a burst has at tick level `tick`: none below `REACTION_MIN`, `tickCount` in the
+ * middle of the scale, fewer for a longer half-life and more for a shorter one.
+ */
+export function tickBurst(tick: number, p: ReactionParams): number {
+  return tick < REACTION_MIN ? 0 : Math.round(p.tickCount * (1 + p.tickSpread * (tick - 0.5)));
+}
+
+/**
+ * The gap before tick `k` (0 first) of a burst of `burst` ticks on `tile`: growing, and uneven
+ * like a counter. Every burst lasts about as long, so one with more ticks is also quicker.
+ */
+export function tickGap(k: number, tile: number, burst: number, p: ReactionParams): number {
   const uneven = 0.6 + 0.8 * ((k * 0.618 + tile * 0.37) % 1);
-  return p.tickGap * p.tickGrow ** k * uneven;
+  const pace = p.tickCount / burst;
+  return p.tickGap * pace * p.tickGrow ** (k * pace) * uneven;
 }
 
 /**
@@ -123,8 +149,8 @@ export function stepReact(
   if (s.weight > 0) ledge.squash *= s.weight;
   if (on !== s.on) {
     s.on = on;
-    s.ticks = r.tick > 0 ? p.tickCount : 0;
-    s.wait = tickGap(0, on, p);
+    s.burst = s.ticks = tickBurst(r.tick, p);
+    s.wait = tickGap(0, on, s.burst, p);
     if (!landed && motion) {
       if (r.float >= REACTION_MIN) {
         s.began = REACT_FLOAT;
@@ -142,7 +168,7 @@ export function stepReact(
     if (s.wait <= 0) {
       s.ticked = true;
       s.ticks -= 1;
-      s.wait += tickGap(p.tickCount - s.ticks, on, p);
+      s.wait += tickGap(s.burst - s.ticks, on, s.burst, p);
       if (motion) ledge.squash = Math.max(ledge.squash, p.tickShiver);
     }
   }

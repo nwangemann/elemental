@@ -7,6 +7,7 @@
 - Carbon wakes as a darker graphite, and its label turns light so it stays readable. Any tile that wakes dark can now do the same.
 - On a phone the element sheet has a handle: tap it or the header, or swipe it down, and the sheet folds to its header so the table is free to walk and tap; tap or swipe up to open it again. It stays folded from tile to tile until you open it.
 - On a phone the Keys button and the key hints on buttons are gone; they describe a keyboard the phone does not have.
+- A radioactive tile ticks by how fast it decays: a few slow ticks on thorium and uranium, which outlast the Earth, a quick crackle on the elements that last seconds or less. Before, all of them ticked alike.
 - The fifteen heaviest elements, rutherfordium to oganesson, say why their properties read "Unknown": they are made a few atoms at a time and none of them lasts, so nothing has been measured.
 
 ## 0.10.0 — 2026-12-09

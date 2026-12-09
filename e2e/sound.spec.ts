@@ -182,20 +182,21 @@ test('uranium thumps under the stomp and ticks a burst that ends; iron does neit
   await page.waitForTimeout(500);
   expect(await count(20)).toBe(0);
 
-  // Onto uranium: denser than lead, so it stomps, and with no stable isotope, so it ticks.
+  // Onto uranium: denser than lead, so it stomps, and with no stable isotope, so it ticks:
+  // seven times, few for its long half-life.
   await page.keyboard.press('l');
   await expect(status).toHaveAttribute('data-tile', '92', { timeout: slow(10_000) });
-  await expect.poll(() => count(20), { timeout: slow(10_000) }).toBe(9);
+  await expect.poll(() => count(20), { timeout: slow(10_000) }).toBe(7);
   expect(await count(200)).toBe(1);
   // The burst is over: standing there adds no more.
   await page.waitForTimeout(1000);
-  expect(await count(20)).toBe(9);
+  expect(await count(20)).toBe(7);
 
   await page.evaluate("location.hash = '#/Mn'");
   await expect(status).toHaveAttribute('data-tile', '25', { timeout: slow(10_000) });
   await page.keyboard.press('l');
   await expect(status).toHaveAttribute('data-tile', '26', { timeout: slow(10_000) });
   await page.waitForTimeout(600);
-  expect(await count(20)).toBe(9);
+  expect(await count(20)).toBe(7);
   expect(await count(200)).toBe(1);
 });
