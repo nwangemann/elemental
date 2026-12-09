@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- The download is about 7 KB smaller: shader text for three.js materials and features the app never uses no longer ships.
+
 ## 0.9.0 — 2026-12-08
 
 The atom overhead.

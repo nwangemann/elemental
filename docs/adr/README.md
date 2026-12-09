@@ -30,3 +30,4 @@ Each record states one decision, why it was made and what it costs. Later change
 | [24](0024-family-particles.md)       | Family particles: a burst when a tile wakes, one pooled mesh, presets as data on the themes.                                  |
 | [25](0025-hero-overrides.md)         | Hero overrides: single elements that wake into their own look, as partial themes.                                             |
 | [26](0026-atom-overhead.md)          | The atom overhead: a turning shell model over the figure while the Atom tab shows.                                            |
+| [27](0027-three-shader-trim.md)      | Shader text the app never uses leaves the build.                                                                              |

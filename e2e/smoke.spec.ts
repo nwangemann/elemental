@@ -1,8 +1,24 @@
-import { expect, test } from '@playwright/test';
+import { type Page, expect, test } from '@playwright/test';
 
 // CI runners draw with a software GPU, often below 10 fps. Walking caps each frame's step at
 // 0.1 s, so there it moves slower than real time: give anything that waits on the scene longer.
 const slow = (ms: number) => (process.env.CI ? ms * 4 : ms);
+
+// The build blanks the part of three's shader library the app does not use (ADR 27). A shader
+// that needed a blanked chunk fails to compile, and three only says so in the console: every
+// test here fails if it does.
+const shaderErrors = new WeakMap<Page, string[]>();
+test.beforeEach(({ page }) => {
+  const found: string[] = [];
+  shaderErrors.set(page, found);
+  page.on('console', (message) => {
+    const text = message.text();
+    if (/Shader Error|program not valid/.test(text)) found.push(text.slice(0, 200));
+  });
+});
+test.afterEach(({ page }) => {
+  expect(shaderErrors.get(page) ?? []).toEqual([]);
+});
 
 test('the app loads', async ({ page }) => {
   await page.goto('/');

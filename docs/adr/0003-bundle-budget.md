@@ -7,14 +7,14 @@
 
 This section is the current state; the decision and its amendments below are the history, oldest first.
 
-| Gzipped JavaScript                             | Budget | Ceiling in `size:check` | Measured (2026-12-08) |
+| Gzipped JavaScript                             | Budget | Ceiling in `size:check` | Measured (2026-12-09) |
 | ---------------------------------------------- | ------ | ----------------------- | --------------------- |
 | Shell (the entry chunk and its static imports) | 100 KB | 76 KB                   | 73 KB                 |
-| All chunks together                            | 450 KB | 334 KB                  | 334.2 KB              |
+| All chunks together                            | 450 KB | 328 KB                  | 327.4 KB              |
 
 - The budgets are the limits that matter to a visitor and have not changed since the decision. The ceilings sit just above the measured sizes, so growth is noticed, and are raised only on purpose, with an amendment here.
-- `size:check` rounds to a whole kilobyte, so the total fails from 334.5 KB: about 0.3 KB is left.
-- The next feature starts with a trim or with an amendment that raises the total ceiling.
+- `size:check` rounds to a whole kilobyte, so the total fails from 328.5 KB: about 1.1 KB is left.
+- A feature larger than that starts with a trim or with an amendment that raises the total ceiling.
 
 ## Context
 
@@ -113,3 +113,9 @@ Twelve heroes in, the total had reached 332.1 KB. Each theme carried a `note`, a
 ## Amendment (2026-12-08): room for the atom overhead
 
 The atom overhead ([ADR 26](0026-atom-overhead.md)) came to 2.6 KB gzipped: 2.0 KB in its own lazy chunk (the mesh component, the model's maths, and three's torus geometry, which nothing else uses) and the rest in the scene and shell (its settings, the store field, the wiring). Two splits were avoided on the way: the panel hands the scene the shell counts through the store, so the configuration parser stays in the panel's chunk, and the model's spring is written out instead of imported from Combine's forming code. The total is 334.2 KB and the shell 73 KB. The total ceiling rises from 332 KB to 334 KB, just above the measured total. The shell ceiling (76 KB) and the 450 KB budget are unchanged.
+
+## Amendment (2026-12-09): unused shader text leaves the build
+
+With the total at its ceiling, a measurement by source file found the one large piece that could go: 26 KB of three is the GLSL of every built-in material and feature, which the bundler must keep because the renderer looks it up by name. The build now blanks the entries the app cannot reach ([ADR 27](0027-three-shader-trim.md)). The total drops from 334.2 to 327.4 KB and the ceiling follows it down to 328 KB, just above the measured total: the check fails from 328.5 KB, so about 1.1 KB is left. The shell (73 KB against 76 KB) and the budgets are unchanged.
+
+Also measured, and not done: another minifier (0.4 KB at best) and an `esnext` build target (nothing). What is left in three that the app does not use is code, not text: the animation classes (about 3 KB, kept because they assign to prototypes at module level) and the WebXR manager (about 4 KB, built by the renderer's constructor). Taking either out means rewriting three's code in the build, which is a larger risk than blanking strings.
